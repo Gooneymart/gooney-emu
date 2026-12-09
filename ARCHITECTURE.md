@@ -1,92 +1,119 @@
-##How Gooney Helps You Learn the RISC-V ISA
-Learning an Instruction Set Architecture (ISA) like RISC-V often involves wading through dense specifications or heavy, complex simulators like QEMU or Spike, where the code can be obscured by massive enterprise codebases and OS emulation layers.
+# Gooney Architecture: A Guide for Learning RISC-V
 
-Gooney is built specifically to bridge the gap between theory and implementation for learners through several key design choices:
+Gooney is a small Rust instruction-set simulator intended for studying how encoded RISC-V instructions change CPU state. This document follows one instruction from fetch through execution and points to the code that implements each part.
 
-#Transparent, Clean Rust Implementation:
-RISC-V instructions are mapped directly into readable Rust match arms and bitwise operations. When you study a file like imm.rs, you see the exact math and bit-shifting required for sign-extension and immediate decoding without abstraction layers.
+Gooney is a **functional interpreter**, not a cycle-accurate CPU model. It executes one instruction at a time in software. The `gooney-tui` crate is currently a command-line front end with a simple shell; it is not a full-screen terminal UI.
 
-#Bare-Metal Simplicity: 
-By executing raw flat binary workloads (.bin) starting straight from a boot address (0x80000000), learners deal exclusively with CPU instructions, registers, and memory—mirroring how a real processor boots up.
+## What Gooney models
 
-#Immediate Visibility: 
-The interactive TUI and detailed CLI output provide instant feedback on every register modification, letting you verify instruction outcomes (ADDI, SLLI, LUI, etc.) step-by-step.
+The core models a single hart with 64-bit integer registers and a 64-bit program counter. It accepts flat, little-endian binaries containing 32-bit instructions, starts them at the project-defined address `0x80000000`, and uses a byte-addressed memory vector.
 
-#Modular Incremental Design: 
-Because the decoder is broken down into clean submodules (arithmetic, control, memory), learners can implement and test instructions category-by-category (e.g., building up from basic I-type logic to full 64-bit word operations).
+The start address is a Gooney execution-environment convention; the RISC-V ISA does not require processors to boot at this address. The core does not load ELF files or implement the compressed (`C`) extension.
 
-#Below is the complete ARCHITECTURE.md file for the project, detailing its internal design, component relationships, and execution pipeline.
+## Follow one instruction
 
-#Architecture & System Design (ARCHITECTURE.md)
-This document outlines the internal architecture, design principles, and component layout of the Gooney RISC-V Emulator (gooney-emu).
+The main execution path is:
 
-#🏛️ Architectural Philosophy
-Gooney is engineered around two core principles:
+```text
+VirtualMachine::step
+       │
+       ├─ check 4-byte instruction alignment
+       ├─ fetch a 32-bit word from Memory at CPU.pc
+       └─ Decoder::decode_and_execute
+                    │
+                    ├─ choose an instruction family from opcode
+                    ├─ extract rd, rs1, rs2, funct3, funct7
+                    └─ execute the instruction and update CPU state
+```
 
-Modularity: Separation of concerns between the core instruction-set simulator logic (gooney-core) and the user presentation/runner layer (gooney-tui).
+Start with these files:
 
-Explicitness: Instruction semantics and CPU state transitions are implemented transparently using strict typing and pattern matching, making it ideal for educational exploration and extension.
+- [vm.rs](crates/gooney-core/src/vm.rs) — fetches and executes one instruction; runs until ECALL, a trap, or the instruction limit.
+- [decoder/mod.rs](crates/gooney-core/src/decoder/mod.rs) — dispatches on the seven-bit opcode and extracts common fields.
+- [cpu.rs](crates/gooney-core/src/cpu.rs) — holds the integer registers, PC, and extension handler slots.
+- [memory.rs](crates/gooney-core/src/memory.rs) — provides little-endian reads and writes over the configured byte range.
 
-#🧩 High-Level System Structure
-The repository is structured as a Cargo workspace containing two primary crates:
+For most successful instructions, the handler updates the destination register and advances `pc` by four. Branches and jumps instead set `pc` to their computed target. A trap leaves the current instruction's PC in place so the caller can report where execution stopped.
 
-Plaintext
-gooney-emu/
-├── crates/
-│   ├── gooney-core/          # Core instruction set simulator (ISS)
-│   │   └── src/
-│   │       ├── cpu.rs        # CPU state, 64-bit registers, and memory bus
-│   │       ├── decoder/      # Instruction parsing & execution engine
-│   │       │   ├── mod.rs    # Main opcode dispatcher
-│   │       │   ├── arithmetic/ # Arithmetic, shifts, and upper immediates
-│   │       │   ├── control.rs # Conditional branches and jumps (JAL, JALR)
-│   │       │   └── memory_instr.rs # Loads and stores (LW, SW, etc.)
-│   │       └── lib.rs        # Core crate root
-│   │
-    └── gooney-tui/           # CLI runner and Terminal User Interface
-        └── src/              # Event loops, rendering, and application state
-#⚙️ Core Components (gooney-core)
-1. CPU State & Memory (cpu.rs)
-Register File: Manages 32 general-purpose 64-bit registers (x0 through x31), where x0 is hardwired to zero.
+## Reading an instruction word
 
-#Program Counter (PC): Tracks the currently executing instruction address, typically initialized at the standard RISC-V base address (0x80000000).
+Base RISC-V instructions are 32-bit words. The major opcode is in bits `[6:0]`; register fields and function fields identify the operation. The I, R, S, B, U, and J formats place or split immediates differently. In particular, B- and J-format immediate bits are rearranged in the instruction and then sign-extended before being added to the PC. The [RISC-V unprivileged ISA manual](https://docs.riscv.org/reference/isa/unpriv/intro.html) describes the formats, and the [RV64I chapter](https://docs.riscv.org/reference/isa/unpriv/rv64.html) defines the 64-bit integer operations.
 
-#Memory Bus: Provides a contiguous vector-backed memory space representing physical RAM, handling read and write operations for raw binary instruction feeds and data storage.
+For example, `0x00A00093` encodes `addi x1, x0, 10`. The decoder routes its `OP-IMM` opcode to the immediate arithmetic handler; that handler sign-extends the immediate, reads `x0` as zero, writes `10` to `x1`, and advances the PC.
 
-#2. Instruction Decoder & Dispatcher (decoder/)
-The decoder follows a pipelined fetch-decode-execute loop. When an instruction word (u32) is fetched from memory, it is parsed according to standard RISC-V instruction formats to extract:
+The base instruction formats can be read as follows (fields are shown from the most-significant instruction bit to the least-significant bit):
 
-- opcode (bits [6:0])
-- rd, rs1, rs2 (destination and source registers)
-- funct3 and funct7 (sub-operation specifiers)
+| Format | Fields |
+|---|---|
+| R | `funct7 @ [31:25] · rs2 @ [24:20] · rs1 @ [19:15] · funct3 @ [14:12] · rd @ [11:7] · opcode @ [6:0]` |
+| I | `imm[11:0] @ [31:20] · rs1 @ [19:15] · funct3 @ [14:12] · rd @ [11:7] · opcode @ [6:0]` |
+| S | `imm[11:5] @ [31:25] · rs2 @ [24:20] · rs1 @ [19:15] · funct3 @ [14:12] · imm[4:0] @ [11:7] · opcode @ [6:0]` |
+| B | `imm[12] @ [31] · imm[10:5] @ [30:25] · rs2 @ [24:20] · rs1 @ [19:15] · funct3 @ [14:12] · imm[4:1] @ [11:8] · imm[11] @ [7] · opcode @ [6:0]` |
+| U | `imm[31:12] @ [31:12] · rd @ [11:7] · opcode @ [6:0]` |
+| J | `imm[20] @ [31] · imm[10:1] @ [30:21] · imm[11] @ [20] · imm[19:12] @ [19:12] · rd @ [11:7] · opcode @ [6:0]` |
 
-#Modular Submodule Routing (decoder/arithmetic/)
-To prevent monolithic code files, arithmetic instructions are partitioned into specialized submodules:
+The B and J immediate fields are intentionally split across the instruction word. Their low bit is implicit zero; the remaining bits are reassembled and sign-extended by the decoder. RV64 shift-immediate instructions use six shift-amount bits, while `*W` word shifts use five. [The official RV64I specification](https://docs.riscv.org/reference/isa/unpriv/rv64.html) describes these rules in full.
 
-#imm.rs: 
-Handles Immediate operations (0x13), including ADDI, SLTI, SLTIU, XORI, ORI, ANDI, and immediate shifts (SLLI, SRLI, SRAI).
+## Instruction families in the source
 
-#reg.rs: 
-Handles Register-Register operations (0x33), such as ADD and SUB.
+| RISC-V operation family | Source | What to look for |
+|---|---|---|
+| Immediate arithmetic and logic (`ADDI`, `SLTI`, `XORI`, shifts, and RV64 word-immediate operations) | [arithmetic/imm.rs](crates/gooney-core/src/decoder/arithmetic/imm.rs) | Immediate extraction, signed comparisons, six-bit RV64 shift amounts, and sign extension of 32-bit results |
+| Register arithmetic and logic (`ADD`, `SUB`, shifts, comparisons, and `*W` operations) | [arithmetic/reg.rs](crates/gooney-core/src/decoder/arithmetic/reg.rs) | `funct3`/`funct7` selection, wrapping arithmetic, and word-result sign extension |
+| Upper immediates (`LUI`, `AUIPC`) | [arithmetic/upper.rs](crates/gooney-core/src/decoder/arithmetic/upper.rs) | Building a signed upper immediate and adding it to the current PC |
+| Conditional branches, `JAL`, and `JALR` | [control.rs](crates/gooney-core/src/decoder/control.rs) | B/J immediate reconstruction, signed versus unsigned comparisons, link values, and aligned targets |
+| Loads and stores (`LB`–`LWU`, `SB`–`SD`) | [memory_instr.rs](crates/gooney-core/src/decoder/memory_instr.rs) | Effective-address calculation, access width, sign/zero extension, and PC updates |
+| `FENCE`, `FENCE.I`, system instructions, and unsupported CSR operations | [system.rs](crates/gooney-core/src/decoder/system.rs) | Encoding checks and the boundary between implemented and unsupported system behavior |
 
-#upper.rs: 
-Handles Upper Immediate instructions (0x37 for LUI, 0x17 for AUIPC).
+`Decoder::decode_and_execute` returns `ExecutionResult::Ok`, `Halt`, or `Trap`. Unsupported encodings are reported as traps rather than silently treated as no-ops.
 
-#🔄 The Instruction Execution Lifecycle
-Fetch: The emulator reads 4 bytes from memory at the current address stored in cpu.pc.
+## CPU state and memory model
 
-#Decode: 
-The raw 32-bit instruction is unpacked to identify its type (R, I, S, B, U, J) and corresponding opcode.
+`CpuState` contains 32 integer registers (`x0`–`x31`) and `pc`. Register accesses through `read_reg` and `write_reg` preserve the architectural `x0 = 0` rule.
 
-#Execute:
-Operand values are retrieved via cpu.read_reg(rs1) and cpu.read_reg(rs2).
+`Memory` is a contiguous byte array mapped from a configured base address. Multi-byte reads and writes use little-endian byte order. This execution environment permits misaligned data accesses by combining bytes; instruction fetch still requires 4-byte alignment because the `C` extension is not implemented. Accesses outside the allocated memory range fail.
 
-Arithmetic or logical operations are performed using Rust's safe wrapping arithmetic (wrapping_add, wrapping_shl, etc.) to match hardware overflow behavior.
+The VM maps program bytes at `0x80000000`. The default memory size depends on the caller: the TUI workload runner currently creates a 16 MiB memory region, while tests may choose smaller regions.
 
-#Writeback & PC Update:
+## Running and exploring the core
 
-The result is written back to destination register rd via cpu.write_reg(rd, val).
+Run one of the hand-encoded workload binaries:
 
-The program counter is advanced (cpu.pc += 4), unless modified by a control flow instruction (JAL, JALR, or branch).
+```bash
+cargo run -p gooney-tui -- run workloads/imm_logic_test.bin
+```
 
-Trap Handling: If an unsupported instruction or an ECALL is encountered, an ExecutionResult::Trap halts the execution loop and dumps the terminal CPU state.
+The workload runner prints the final register state when the program reaches its ECALL stop convention. The workload files are useful examples of raw instruction words, but they do not by themselves assert expected results.
+
+Run the core unit and integration tests:
+
+```bash
+cargo test -p gooney-core
+```
+
+The root-level integration suite is [tests/gooney_core_execution.rs](tests/gooney_core_execution.rs). It exercises real decoder paths for immediate comparisons, RV64 shifts, backward control flow, memory operations, traps, and VM stop/timeout behavior. See [tests/README.md](tests/README.md) for the distinction between software-core tests and HDL co-simulation images.
+
+A productive learning loop is:
+
+1. Pick one instruction and identify its format in the ISA manual.
+2. Find its opcode dispatch in [decoder/mod.rs](crates/gooney-core/src/decoder/mod.rs).
+3. Follow the handler and write down how it extracts operands, computes the result, and changes `pc` or memory.
+4. Find or add an encoded-instruction integration case and assert the resulting state.
+5. Compare edge cases: negative immediates, signed versus unsigned values, x0 destinations, and boundary shift amounts.
+
+## Execution-environment choices and limits
+
+These details are useful when interpreting results:
+
+- Exact `ECALL` (`0x00000073`) is treated by the decoder as the runner's **halt convention**. This is a host-runner behavior, not privileged trap entry.
+- `EBREAK` produces a trap result. The core does not model privileged trap vectors, privilege modes, page tables, or a CSR file.
+- CSR instructions are unsupported and trap. The old “minimal Zicsr” description does not reflect the current implementation.
+- `FENCE` is a no-op in this single-hart, sequential memory model. `FENCE.I` is also a no-op because instruction fetch reads the current memory contents directly and there is no instruction cache.
+- The core implements the RV64I integer instruction families listed above, but not `C`, `M`, `A`, floating-point, vector, or privileged extensions.
+- Custom opcode slots are experimental. A custom instruction without a connected handler traps; it is not part of standard RV64I.
+
+These constraints mean Gooney is best used to learn and validate the implemented functional subset. It is not a complete privileged-system emulator or a timing model.
+
+## Co-simulation status
+
+Gooney also contains a Verilator bridge and a `cosim` command for comparing RTL writeback records with the software model. A meaningful raw-RV64I comparison requires the RTL to fetch and execute the same loaded instruction words and expose retirement-aligned PC, instruction, register, and memory effects. The current HDL prototype is still being brought to that contract; see [hdl/COSIM.md](hdl/COSIM.md) for its status and prerequisites.

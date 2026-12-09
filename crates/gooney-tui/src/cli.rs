@@ -36,7 +36,7 @@ pub enum Commands {
     /// Disconnect all custom extensions and reset emulator core to vanilla state
     Reset,
 
-    /// Automated trace diffing against Verilator RTL simulation logs
+    /// Trace comparison is not implemented in gooney-tui; use gooney-fpga when available
     Diff {
         #[arg(help = "Path to emulator retirement trace log")]
         emu_trace: String,
@@ -44,8 +44,19 @@ pub enum Commands {
         rtl_trace: String,
     },
 
-    /// Run official RISC-V architectural compliance test suite
+    /// Run gooney-core software-model tests (these do not test HDL)
     Test,
+
+    /// Check a raw firmware image and verify the Gooney oracle reaches the co-sim exit store
+    Preflight {
+        /// Raw little-endian 32-bit instruction image
+        #[arg(short, long)]
+        binary: String,
+
+        /// Maximum reference instructions to execute while looking for the exit store
+        #[arg(long, default_value_t = 100_000)]
+        max_instructions: usize,
+    },
 
     /// Disassemble raw binary or ELF with custom opcode awareness
     Disasm {
@@ -64,17 +75,22 @@ pub enum Commands {
         vector_file: Option<String>,
     },
 
+    /// Compare HDL retirement records against Gooney's software execution model
+    #[command(
+        about = "Compare HDL retirement records against Gooney's software execution model",
+        long_about = "Run one raw RV64 instruction image on the Verilated HDL core and the Gooney software reference model, then compare their retirement records through the test exit sentinel. This command performs co-simulation only; use the other top-level commands for separate analysis or test workflows."
+    )]
     Cosim {
-        /// Path to the firmware or test binary to execute
-        #[arg(short, long, default_value = "tests/firmware.bin")]
+        /// Required raw little-endian 32-bit instruction image
+        #[arg(short, long)]
         binary: String,
 
-        /// Number of simulation cycles/steps to execute
-        #[arg(short, long, default_value_t = 100)]
+        /// Maximum number of RTL clock cycles before the run is incomplete
+        #[arg(short, long, default_value_t = 1000)]
         steps: usize,
     },
 
-    /// Stress-test hazard detection and pipeline forwarding logic via fuzzing
+    /// HDL fuzzing is not implemented in gooney-tui; see the pre-synthesis checklist
     Fuzz {
         #[arg(short, long, default_value_t = 1000, help = "Number of random instruction cycles")]
         count: usize,

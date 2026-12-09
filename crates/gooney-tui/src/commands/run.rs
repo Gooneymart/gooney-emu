@@ -37,8 +37,9 @@ pub fn execute(path: &str) {
     println!("🚀 Starting execution from PC 0x80000000...");
     if let Err(e) = vm.run(10000) {
         eprintln!("🔥 VM Runtime Error: {}", e);
-        return;
+        std::process::exit(1);
     }
 
+    println!("🛑 Execution Halted.");
     vm.cpu.dump_registers();
 }

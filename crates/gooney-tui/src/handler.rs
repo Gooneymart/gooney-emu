@@ -6,8 +6,18 @@ pub fn handle_command(command: &Commands) {
         Commands::Shell => commands::shell::execute(),
         Commands::Run { path } => commands::run::execute(path),
         Commands::Lint { extension } => commands::lint::execute(extension),
-        Commands::Diff { emu_trace, rtl_trace } => commands::diff::execute(emu_trace, rtl_trace),
-        Commands::Test => commands::test_cmd::execute(),
+        Commands::Diff { emu_trace, rtl_trace } => {
+            if let Err(e) = commands::diff::execute(emu_trace, rtl_trace) {
+                eprintln!("{e}");
+                std::process::exit(1);
+            }
+        }
+        Commands::Test => {
+            if let Err(e) = commands::test_cmd::execute() {
+                eprintln!("{e}");
+                std::process::exit(1);
+            }
+        }
         Commands::Reset => commands::reset::execute(),
         Commands::Disasm { path } => commands::disasm::execute(path),
         Commands::Analyze { path } => {
@@ -29,9 +39,26 @@ pub fn handle_command(command: &Commands) {
                 std::process::exit(1);
             }
         }
-        Commands::Fuzz { count } => commands::fuzz::execute(*count),
+        Commands::Preflight {
+            binary,
+            max_instructions,
+        } => {
+            if let Err(e) = commands::preflight::execute(binary, *max_instructions) {
+                eprintln!("{e}");
+                std::process::exit(1);
+            }
+        }
+        Commands::Fuzz { count } => {
+            if let Err(e) = commands::fuzz::execute(*count) {
+                eprintln!("{e}");
+                std::process::exit(1);
+            }
+        }
         Commands::Connect { slot } => {
-            commands::connect::execute(slot);
+            if let Err(e) = commands::connect::execute(slot) {
+                eprintln!("❌ Failed to connect extension: {e}");
+                std::process::exit(1);
+            }
         }
     }
 }

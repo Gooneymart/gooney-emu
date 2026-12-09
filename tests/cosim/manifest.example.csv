@@ -1,0 +1,3 @@
+# Paths are relative to this manifest. Place the external smoke image at tests/imm_logic_cosim.bin.
+image,isa,initial_state,exit,tags,steps
+../imm_logic_cosim.bin,RV64I,zeroed,sentinel,immediate-arithmetic,1000

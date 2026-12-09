@@ -1,521 +1,83 @@
-<div align="center">
+# gooney-fpga
 
-# Gooney FPGA DV Utility
-
-### `gooney-fpga`
-
-**Standalone Design Verification Utility for the Gooney RISC-V Co-Simulation Ecosystem**
-
-[![Rust](https://img.shields.io/badge/built%20with-Rust-orange.svg?logo=rust)](https://www.rust-lang.org/)
-[![Architecture](https://img.shields.io/badge/ISA-RV64I-blue.svg)](https://riscv.org/technical/specifications/)
-[![Verification](https://img.shields.io/badge/focus-FPGA%20DV-purple.svg)](#)
-[![License](https://img.shields.io/badge/license-MPL--2.0-green.svg)](LICENSE)
-
-</div>
-
----
-
-## Overview
-
-`gooney-fpga` is a standalone command-line **Design Verification (DV) utility** for the **Gooney RISC-V co-simulation ecosystem**.
-
-It bridges the gap between software reference models and hardware RTL verification by providing automated regression testing, execution trace generation, and reset/initialization stress testing for **Veryl/SystemVerilog-based RISC-V implementations**.
-
-The utility is designed to validate RTL behavior **before FPGA synthesis and hardware deployment**, while remaining independent from the interactive Gooney TUI.
-
-### Verification Flow
-
-```text
-                 ┌─────────────────────┐
-                 │   RISC-V Firmware   │
-                 │       / Tests       │
-                 └──────────┬──────────┘
-                            │
-                            ▼
-                 ┌─────────────────────┐
-                 │    gooney-fpga      │
-                 │   DV Verification   │
-                 └──────────┬──────────┘
-                            │
-              ┌─────────────┼─────────────┐
-              ▼             ▼             ▼
-       ┌────────────┐ ┌────────────┐ ┌────────────┐
-       │ Regression │ │   Trace    │ │   Reset    │
-       │   Tests    │ │ Generation │ │   Stress   │
-       └─────┬──────┘ └─────┬──────┘ └─────┬──────┘
-             │              │              │
-             └──────────────┼──────────────┘
-                            ▼
-                 ┌─────────────────────┐
-                 │   RTL / FPGA Core   │
-                 │ Veryl / SystemVerilog│
-                 └─────────────────────┘
-```
-
----
-
-## Key Features
-
-### Automated Regression Suite
-
-Scans a test directory for compiled RISC-V test binaries and executes them against the verification oracle.
-
-Useful for:
-
-- ISA compliance testing
-- Arithmetic and logic verification
-- Control-flow verification
-- Pipeline hazard testing
-- Regression testing after RTL changes
-
----
-
-### Cycle-by-Cycle Execution Traces
-
-Generates structured execution traces containing information such as:
-
-- Cycle number
-- Program Counter (`PC`)
-- Instruction encoding
-- Register write-backs
-- Committed data values
-
-Trace output is written to CSV, making it suitable for:
-
-- Software/hardware comparison
-- Waveform correlation
-- Pipeline debugging
-- Regression analysis
-- Automated trace diffing
-
----
-
-### Reset & Initialization Stress Testing
-
-Exercises reset behavior across repeated reset assertions and deassertions.
-
-The reset tests are intended to validate:
-
-- Boot-vector initialization
-- Pipeline register clearing
-- Register-file initialization
-- Reset sequencing
-- Synchronous reset behavior
-- Asynchronous reset behavior
-- Zero-state integrity
-- Unexpected state/X-propagation detection
-
-The expected Gooney boot vector is:
-
-```text
-0x80000000
-```
-
----
-
-### CI/CD Ready
-
-`gooney-fpga` is intentionally implemented as an independent command-line utility.
-
-It does not require the interactive Gooney TUI, making it suitable for:
-
-- GitHub Actions
-- CI regression pipelines
-- Pre-commit verification
-- RTL development workflows
-- Automated FPGA verification environments
-
----
-
-## Project Relationship
-
-`gooney-fpga` is part of the broader **Gooney RISC-V verification ecosystem**.
-
-```text
-┌─────────────────────────────────────────────┐
-│              Gooney Ecosystem               │
-├─────────────────────────────────────────────┤
-│                                             │
-│  gooney-emu                                 │
-│  └── Software reference / golden model      │
-│                                             │
-│  gooney-tui                                 │
-│  └── Interactive emulator interface         │
-│                                             │
-│  gooney-fpga                                │
-│  └── Hardware DV / regression utility       │
-│                                             │
-│  FPGA / RTL                                 │
-│  ├── Veryl                                   │
-│  └── SystemVerilog                           │
-│                                             │
-└─────────────────────────────────────────────┘
-```
-
-The intended workflow is to use the Gooney software model as a reference while validating the corresponding RTL implementation.
-
----
-
-# Installation & Build
-
-`gooney-fpga` is maintained inside the `gooney-emu` Cargo workspace.
-
-From the repository root:
-
-### Check Compilation
+`gooney-fpga` owns HDL toolchain checks and multi-case RTL validation. It uses `gooney-core` through the `gooney-tui` preflight/cosimulation commands as its software oracle. Run commands from the `gooney-emu` repository root:
 
 ```bash
-cargo check --bin gooney-fpga
+cargo run -p gooney-fpga -- <command> [options]
 ```
 
-### Build Release Binary
+## Preflight
+
+Check the Veryl/Verilator toolchain, HDL project, bridge archives, and that `gooney-tui` links against the bridge:
 
 ```bash
-cargo build --release --bin gooney-fpga
+cargo run -p gooney-fpga -- preflight \
+  --hdl-project ../gooneymart_xzxt_hdl \
+  --binary tests/imm_logic_cosim.bin
 ```
 
-The optimized executable will be generated under:
+The default HDL project path is `../gooneymart_xzxt_hdl`. Use `--build-bridge` to run `make sim_bridge` before checking artifacts. `GOONEY_HDL_OBJ_DIR` can override the native archive directory. The optional image is checked with `gooney-tui preflight`; it is not run on RTL by this command.
 
-```text
-target/release/gooney-fpga
+## Co-simulation regression
+
+Each case first passes the Gooney software-image preflight, then runs the direct RTL/software `cosim` command. A case passes only when cosim reaches its retired exit sentinel without divergence or timeout.
+
+### Directory mode
+
+For a quick suite, place raw `.bin` images in one directory:
+
+```bash
+cargo run -p gooney-fpga -- regression \
+  --dir tests/cosim \
+  --steps 1000
 ```
 
----
+Directory mode scans only that directory's top level. `--steps` is the maximum RTL cycle count per image.
 
-# Command Reference
+### Manifest mode
 
-The utility is organized around three primary verification workflows:
+Use a CSV manifest when cases need their own cycle limits and tags. Paths are relative to the manifest file. CSV fields cannot contain commas or quotes. Blank lines and lines starting with `#` are ignored.
 
-| Command | Purpose |
+Header and example:
+
+```csv
+image,isa,initial_state,exit,tags,steps
+../imm_logic_cosim.bin,RV64I,zeroed,sentinel,immediate-arithmetic,1000
+```
+
+Run it with:
+
+```bash
+cargo run -p gooney-fpga -- regression \
+  --manifest tests/cosim/manifest.example.csv
+```
+
+Version 1 supports `RV64I`, a zeroed initial register/data-memory state, and the co-simulation exit sentinel. Unsupported manifest values fail before execution. The harness reports per-case results and exits nonzero if a preflight or cosim case fails.
+
+The `zeroed` initial state is the declared case contract; the current regression does not independently prove the HDL register file reset state. Also, today each cosim pass checks only the retirement fields implemented by `gooney-tui`; general memory effects and RTL trap causes remain unchecked. The HDL must already execute the loaded raw instruction words correctly. Read [`../../hdl/COSIM.md`](../../hdl/COSIM.md) for the retirement contract and [`../../hdl/checklist.md`](../../hdl/checklist.md) for the pre-synthesis gates.
+
+## Direct single-image commands
+
+For one-off checks, use `gooney-tui` directly:
+
+```bash
+cargo run -p gooney-tui -- preflight --binary tests/imm_logic_cosim.bin
+cargo run -p gooney-tui -- cosim \
+  --binary tests/imm_logic_cosim.bin \
+  --steps 1000
+```
+
+`preflight` checks the image and Gooney execution path. `cosim` compares retirement records from one RTL run against Gooney.
+
+## Commands not implemented yet
+
+These command names remain visible for workflow planning, but return an explicit error without claiming a pass or creating mock evidence:
+
+| Command | Missing capability |
 |---|---|
-| `regression` | Execute automated RISC-V regression tests |
-| `trace` | Generate cycle-by-cycle execution traces |
-| `reset-test` | Stress reset and initialization behavior |
-
----
-
-## 1. Regression Testing
-
-The `regression` command scans a directory for compiled RISC-V test binaries and executes them against the verification oracle.
-
-### Usage
-
-```bash
-cargo run --bin gooney-fpga -- regression --dir tests/compliance
-```
-
-### Options
-
-| Option | Description | Default |
-|---|---|---|
-| `-d, --dir <PATH>` | Directory containing test binaries | `tests/compliance` |
-
-### Example
-
-```bash
-cargo run --bin gooney-fpga -- \
-    regression \
-    --dir tests/compliance
-```
-
-A typical regression directory may contain:
-
-```text
-tests/
-└── compliance/
-    ├── arith_test.bin
-    ├── branch_test.bin
-    ├── hazard_test.bin
-    └── load_store_test.bin
-```
-
-The regression command is intended to provide a repeatable pass/fail verification workflow suitable for both local development and CI environments.
-
----
-
-# 2. Execution Trace Generation
-
-The `trace` command executes a firmware image while recording its execution behavior.
-
-### Usage
-
-```bash
-cargo run --bin gooney-fpga -- trace \
-    --firmware tests/firmware.bin
-```
-
-### Options
-
-| Option | Description |
-|---|---|
-| `-f, --firmware <PATH>` | **Required.** Path to the firmware binary |
-
-### Output
-
-The command generates:
-
-```text
-trace_output.csv
-```
-
-The trace contains structured execution information such as:
-
-```text
-cycle,pc,instruction,register_write,commit_value
-```
-
-Example:
-
-```text
-0,0x80000000,0x00000013,x0,0x00000000
-1,0x80000004,0x00100093,x1,0x00000001
-2,0x80000008,0x00208113,x2,0x00000003
-```
-
-The generated trace can be compared against RTL simulation output to identify the first point at which software and hardware execution diverge.
-
----
-
-# 3. Reset & Initialization Stress Testing
-
-The `reset-test` command repeatedly exercises reset behavior to detect initialization and state-retention problems.
-
-### Usage
-
-```bash
-cargo run --bin gooney-fpga -- reset-test --cycles 200
-
-```
-# 4. Checklist
-
-overall Pre-DV checklist
-```bash
-cargo run --bin gooney-fpga -- checklist
-``
-
-
-
-### Options
-
-| Option | Description | Default |
-|---|---|---|
-| `-c, --cycles <NUMBER>` | Number of reset injection cycles | `100` |
-
-### Example
-
-```bash
-cargo run --bin gooney-fpga -- \
-    reset-test \
-    --cycles 200
-```
-
-The reset test is intended to exercise both asynchronous and synchronous reset scenarios and verify that the processor consistently returns to a known initial state.
-
-The expected boot Program Counter is:
-
-```text
-0x80000000
-```
-
----
-
-# DV Coverage
-
-The utility currently targets the following verification areas:
-
-| DV Area | Command | Validation Target |
-|---|---|---|
-| **RISC-V ISA Compliance** | `regression` | RV64I instruction execution |
-| **Arithmetic & Logic** | `regression` | ALU and datapath behavior |
-| **Control Flow** | `regression` | Branch and jump behavior |
-| **Pipeline Hazards** | `regression` / `trace` | Hazard detection and forwarding |
-| **Execution Ordering** | `trace` | Cycle-by-cycle architectural behavior |
-| **Register Write-back** | `trace` | Destination register and commit values |
-| **Reset Behavior** | `reset-test` | Reset sequencing and state clearing |
-| **Boot Behavior** | `reset-test` | PC initialization to `0x80000000` |
-| **State Integrity** | `reset-test` | Zero-state and initialization checks |
-| **CI Regression** | All | Repeatable command-line verification |
-
----
-
-# Recommended Verification Workflow
-
-A typical RTL development cycle can use `gooney-fpga` as follows:
-
-```text
-       RTL Change
-           │
-           ▼
-   ┌─────────────────┐
-   │ cargo check     │
-   │ gooney-fpga     │
-   └────────┬────────┘
-            │
-            ▼
-   ┌─────────────────┐
-   │ Regression Test │
-   └────────┬────────┘
-            │
-       ┌────┴────┐
-       │         │
-      PASS      FAIL
-       │         │
-       ▼         ▼
- ┌──────────┐  Debug RTL
- │ Trace    │       │
- │ Compare  │◄──────┘
- └────┬─────┘
-      │
-      ▼
- ┌──────────────┐
- │ Reset Stress │
- └──────┬───────┘
-        │
-        ▼
-   RTL DV Ready
-        │
-        ▼
-   Vivado / FPGA
-```
-
-### Recommended sequence
-
-```bash
-# 1. Compile verification utility
-cargo check --bin gooney-fpga
-
-# 2. Run ISA / regression tests
-cargo run --bin gooney-fpga -- \
-    regression \
-    --dir tests/compliance
-
-# 3. Generate a reference execution trace
-cargo run --bin gooney-fpga -- \
-    trace \
-    --firmware tests/firmware.bin
-
-# 4. Stress reset behavior
-cargo run --bin gooney-fpga -- \
-    reset-test \
-    --cycles 200
-```
-
----
-
-# CI/CD Integration
-
-Because `gooney-fpga` is a standalone command-line application, it can be integrated directly into automated verification pipelines.
-
-A minimal CI workflow can follow this pattern:
-
-```bash
-cargo check --bin gooney-fpga
-
-cargo run --bin gooney-fpga -- \
-    regression \
-    --dir tests/compliance
-
-cargo run --bin gooney-fpga -- \
-    reset-test \
-    --cycles 100
-```
-
-A non-zero process exit status can be used by the CI system to mark the verification job as failed.
-
-This makes `gooney-fpga` suitable for regression gates before:
-
-- RTL merges
-- FPGA synthesis
-- Bitstream generation
-- Hardware deployment
-
----
-
-# Directory Layout
-
-A typical workspace layout may look like:
-
-```text
-gooney-emu/
-├── crates/
-│   ├── gooney-core/
-│   └── gooney-tui/
-│
-├── tests/
-│   ├── compliance/
-│   │   ├── *.bin
-│   │   └── ...
-│   └── firmware.bin
-│
-├── gooney-fpga/
-│   └── ...
-│
-├── Cargo.toml
-└── LICENSE
-```
-
-The exact workspace structure may vary as the Gooney verification infrastructure evolves.
-
----
-
-# Design Goals
-
-`gooney-fpga` is designed around several principles:
-
-### Deterministic Verification
-
-Tests should be repeatable and suitable for automated regression environments.
-
-### Software as a Reference
-
-The Gooney software model provides an architectural reference against which RTL behavior can be compared.
-
-### Hardware-Oriented Diagnostics
-
-Execution traces and reset testing expose failures that may not be obvious from final program output alone.
-
-### Toolchain Independence
-
-The verification utility should remain usable without requiring the interactive Gooney TUI.
-
-### Pre-Synthesis Confidence
-
-The goal is to identify architectural, pipeline, reset, and initialization problems before they reach FPGA synthesis and hardware bring-up.
-
----
-
-# Future Verification Targets
-
-Potential future extensions include:
-
-- [ ] Automated RTL-vs-EMU trace comparison
-- [ ] Waveform (`VCD` / `FST`) correlation
-- [ ] Differential testing
-- [ ] Randomized instruction streams
-- [ ] Constrained-random pipeline testing
-- [ ] Memory-system verification
-- [ ] Interrupt verification
-- [ ] CSR verification
-- [ ] Custom RISC-V extension verification
-- [ ] Coverage reporting
-- [ ] JUnit-compatible CI reports
-- [ ] Vivado simulation integration
-- [ ] Verilator simulation integration
-
----
-
-# License
-
-This project is licensed under the **Mozilla Public License 2.0 (MPL-2.0)**.
-
-See [`LICENSE`](LICENSE) for the complete license text.
-
----
-
-<div align="center">
-
-**Gooney RISC-V Verification Infrastructure**
-
-*Software reference models → RTL simulation → FPGA Design Verification*
-
-</div>
+| `trace --firmware <PATH>` | Capture real RTL cycle or retirement records and write a trace. |
+| `reset-test --cycles <N>` | Drive the RTL reset and check PC/pipeline state. |
+| `crv` | Generate legal constrained-random programs, drive them into RTL, and compare outcomes. |
+| `checklist` | Prints the checklist only; it does not run any validation. |
+
+Coverage and a machine-readable pre-synthesis report are also future work. Do not count a missing test, build failure, divergence, or timeout as a pass.

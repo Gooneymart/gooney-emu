@@ -1,6 +1,6 @@
 use crate::cpu::{CpuState, CustomHandler};
-use crate::memory::Memory;
 use crate::decoder::{Decoder, ExecutionResult};
+use crate::memory::Memory;
 use std::path::Path;
 
 pub struct VirtualMachine {
@@ -30,7 +30,10 @@ impl VirtualMachine {
                                         library_handles.push(lib);
                                         println!("🔌 [Core] Dynamically loaded plugin for slot custom-{} from {}", slot, lib_path);
                                     }
-                                    Err(e) => println!("⚠️ Failed to find 'execute' symbol in {}: {}", lib_path, e),
+                                    Err(e) => println!(
+                                        "⚠️ Failed to find 'execute' symbol in {}: {}",
+                                        lib_path, e
+                                    ),
                                 }
                             }
                             Err(e) => println!("⚠️ Failed to load library {}: {}", lib_path, e),
@@ -55,7 +58,14 @@ impl VirtualMachine {
     /// Execute a single instruction cycle
     pub fn step(&mut self) -> Result<ExecutionResult, &'static str> {
         let pc = self.cpu.pc;
-        
+
+        // This core implements RV64I without the C extension (IALIGN=32).
+        if pc & 0x3 != 0 {
+            return Ok(ExecutionResult::Trap(format!(
+                "Instruction-address-misaligned PC: 0x{pc:016X}"
+            )));
+        }
+
         // 1. Fetch 32-bit instruction from memory
         let instruction = self.memory.read_u32(pc)?;
 
@@ -65,23 +75,31 @@ impl VirtualMachine {
         Ok(result)
     }
 
-    /// Run until a trap, halt, or max cycles reached
-    pub fn run(&mut self, max_cycles: usize) -> Result<(), &'static str> {
-        for _ in 0..max_cycles {
-            // Check if PC is out of bounds or halted
-            match self.step()? {
+    /// Run until the environment's ECALL halt convention, a trap, or timeout.
+    /// Traps and timeouts are errors so callers cannot mistake them for passes.
+    pub fn run(&mut self, max_steps: usize) -> Result<(), String> {
+        for _ in 0..max_steps {
+            let outcome = self.step().map_err(|reason| {
+                format!(
+                    "Instruction fetch failed at PC 0x{:016X}: {reason}",
+                    self.cpu.pc
+                )
+            })?;
+            match outcome {
                 ExecutionResult::Ok => {}
                 ExecutionResult::Trap(reason) => {
-                    println!("⚠ Execution Trapped at PC 0x{:016X}: {}", self.cpu.pc - 4, reason);
-                    return Ok(());
+                    return Err(format!(
+                        "Execution trapped at PC 0x{:016X}: {reason}",
+                        self.cpu.pc
+                    ));
                 }
                 ExecutionResult::Halt => {
-                    println!("🛑 Execution Halted.");
                     return Ok(());
                 }
             }
         }
-        println!("⏱ Reached max cycles limit ({})", max_cycles);
-        Ok(())
+        Err(format!(
+            "Reached max instruction limit ({max_steps}) without halting"
+        ))
     }
 }

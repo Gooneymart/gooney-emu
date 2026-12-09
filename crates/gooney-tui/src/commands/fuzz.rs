@@ -1,4 +1,3 @@
-pub fn execute(count: usize) {
-    println!("⚡ Running hazard fuzzer for {} cycles...", count);
-    // Fuzzing harness logic will be hooked here
+pub fn execute(_count: usize) -> Result<(), String> {
+    Err("instruction/HDL fuzzing is not implemented in gooney-tui; no fuzz cases were run".into())
 }

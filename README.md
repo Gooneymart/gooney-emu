@@ -6,452 +6,105 @@
 [![Rust](https://img.shields.io/badge/built_with-Rust-orange.svg?logo=rust)](https://www.rust-lang.org/)
 [![Architecture](https://img.shields.io/badge/ISA-RV64I-green.svg)](https://riscv.org/)
 
-**A modular, lightweight RV64I RISC-V instruction-set simulator written in Rust.**
-
-*Designed for education, transparency, experimentation, and hands-on instruction-level debugging.*
+*Learn. Execute. Inspect. Extend.*
 
 </div>
 
----
+Gooney-emu is a Rust project for learning and experimenting with RISC-V at the instruction level. It contains a functional RV64I software model, command-line tools for running and inspecting programs, educational custom-opcode extensions, and an evolving Verilator co-simulation workflow for checking an HDL prototype against the software model.
 
-## 🎯 Overview
+The software model is an instruction-set simulator, not a cycle-accurate processor. Co-simulation is intended to help find functional and integration mismatches before FPGA synthesis. A passing run is evidence for only the checks that the harness performs; it does not establish synthesis readiness, timing closure, resource fit, or board-level operation.
 
-**Gooney** is a modular RISC-V 64-bit instruction-set simulator (ISS) written in Rust.
+## Project components
 
-The project targets the **RV64I Base Integer Instruction Set**, with minimal support for the **Zicsr** extension. It is designed to make CPU instruction execution transparent and easy to inspect, while maintaining a clean architecture that can be extended with additional instructions and custom extensions.
+| Path | Role |
+|---|---|
+| [`crates/gooney-core`](crates/gooney-core) | Functional RV64I execution model and extension handler support |
+| [`crates/gooney-tui`](crates/gooney-tui) | Command-line front end, software workload runner, preflight, and single-image HDL co-simulation |
+| [`crates/gooney-fpga`](crates/gooney-fpga) | HDL tool/bridge preflight and multi-image regression orchestration |
+| [`extensions/`](extensions/) | Educational custom-opcode Rust handler examples and per-slot folders |
+| [`workloads/`](workloads/) | Small raw binary workloads for software execution |
+| [`tests/`](tests/) | Core execution tests and co-simulation image/manifest guidance |
+| [`hdl/`](hdl/) | Co-simulation contract, current gaps, and pre-synthesis validation checklist |
+| [`ARCHITECTURE.md`](ARCHITECTURE.md) | Walkthrough of instruction execution and the implemented ISA scope |
 
-Gooney can execute raw RISC-V binary workloads, manually execute individual machine instructions, inspect CPU state, and test instruction implementations through isolated unit tests.
+## ISA and execution scope
 
-### Design Goals
+`gooney-core` models one hart with 64-bit integer registers and a 64-bit PC. It executes flat, little-endian streams of 32-bit instructions from the project-defined start address `0x80000000`. Implemented instruction families are described in [ARCHITECTURE.md](ARCHITECTURE.md).
 
-* 🧩 **Modular** — CPU state, memory, and instruction decoding are separated into dedicated components.
-* 🔍 **Transparent** — Instruction execution can be inspected step-by-step.
-* 🎓 **Educational** — Designed to make RISC-V concepts easier to understand and experiment with.
-* 🛠️ **Extensible** — Decoder functionality is organized into modular instruction groups.
-* ⚡ **Lightweight** — Built in Rust with minimal runtime dependencies.
-* 🖥️ **Interactive** — Provides a terminal-based shell and TUI interface for experimentation.
+The core does not implement compressed instructions (`C`), multiplication/division (`M`), atomics (`A`), floating point, vectors, privileged execution, or a CSR file. CSR instructions trap. Exact `ECALL` is used as the software runner's halt convention; it is not privileged trap handling. Custom opcode handlers are experimental extensions and are not part of standard RV64I. See [extensions/MANUAL.md](extensions/MANUAL.md) for their educational workflow.
 
----
+## Build and software checks
 
-## 🚀 Features
-
-### RV64I Instruction Support
-
-Gooney currently implements the major components of the RV64I Base Integer ISA, including:
-
-* Integer arithmetic
-* Immediate arithmetic
-* Logical operations
-* Shift operations
-* Upper-immediate instructions
-* Conditional branches
-* `JAL` and `JALR`
-* Memory loads and stores
-* System instructions
-* Basic `Zicsr` counter support
-* Trap-related instructions such as `ECALL` and `EBREAK`
-* `FENCE`
-
-Memory instructions include:
-
-```text
-LB   LH   LW   LD
-LBU  LHU  LWU
-SB   SH   SW   SD
-```
-
-### Interactive Shell
-
-The `gooney shell` interface provides a lightweight environment for manually executing instructions and inspecting CPU state.
-
-Features include:
-
-* Execute raw 32-bit machine instructions
-* Inspect general-purpose registers
-* Inspect the program counter
-* Reset CPU state
-* Experiment with instruction execution without creating a binary workload
-
-### Workload Execution
-
-Gooney can execute raw RISC-V binary workloads from the `workloads/` directory.
-
-For example:
-
-```bash
-cargo run --bin gooney-tui -- run workloads/imm_logic_test.bin
-```
-
-This allows instruction implementations to be tested through the emulator's normal fetch, decode, and execution flow.
-
-### Modular Decoder Architecture
-
-Instruction decoding is separated into logical modules, making the implementation easier to understand and extend.
-
-The decoder currently separates functionality into areas such as:
-
-* Arithmetic instructions
-* Control-flow instructions
-* Memory instructions
-* System instructions
-
----
-
-## 📂 Project Structure
-
-```text
-gooney-emu/
-├── Cargo.toml                 # Workspace configuration
-├── Cargo.lock
-├── LICENSE
-├── PKGBUILD                   # Arch Linux packaging script
-├── shell.nix                  # Nix development environment
-├── CONTRIBUTING.md            # Contribution and fork guidelines
-├── README.md                  # Project documentation
-│
-├── crates/
-│   ├── gooney-core/           # Core emulator engine
-│   │   └── src/
-│   │       ├── cpu.rs         # CPU state and register management
-│   │       └── decoder/       # Instruction decoding and execution
-│   │           ├── arithmetic/    # Arithmetic and logical instructions
-│   │           ├── control.rs     # Branches and jumps
-│   │           ├── memory_instr.rs # Loads and stores
-│   │           └── system.rs      # System instructions and Zicsr
-│   │
-│   └── gooney-tui/            # CLI, TUI, workload runner, and shell
-│
-├── docs/                      # Architecture, specifications, and guides
-├── extensions/                # Custom RISC-V extension experiments
-└── workloads/                 # Raw binary test workloads and helpers
-    ├── *.bin
-    └── decode.py
-```
-
----
-
-## 🛠️ Building
-
-### Requirements
-
-You will need:
-
-* Rust toolchain
-* Cargo
-* A working Rust development environment
-
-Clone the repository:
-
-```bash
-git clone https://github.com/soulking/gooney-emu.git
-cd gooney-emu
-```
-
-Build the entire workspace:
-
-```bash
-cargo build --all
-```
-
-For an optimized release build:
-
-```bash
-cargo build --release
-```
-
----
-
-## 🕹️ Interactive Shell
-
-Gooney provides an interactive shell for manually executing RISC-V instructions.
-
-Start the shell with:
-
-```bash
-cargo run --bin gooney-tui -- shell
-```
-
-Once inside the shell, the following commands are available:
-
-| Command      | Description                                  |
-| ------------ | -------------------------------------------- |
-| `regs`       | Display the general-purpose registers and PC |
-| `exec <hex>` | Execute a raw 32-bit machine instruction     |
-| `reset`      | Reset the CPU state                          |
-| `exit`       | Exit the shell                               |
-
-### Example
-
-Execute an `ECALL` instruction:
-
-```text
-exec 0x00000073
-```
-
-This provides a convenient way to experiment with individual instructions without preparing a complete binary workload.
-
----
-
-## 🚀 Running Workloads
-
-Instruction-level functionality can be tested using the raw binary workloads located in `workloads/`.
-
-For example:
-
-```bash
-cargo run --bin gooney-tui -- run workloads/imm_logic_test.bin
-```
-
-Other workloads can be executed using the same command:
-
-```bash
-cargo run --bin gooney-tui -- run workloads/arith_32_test.bin
-```
-
-```bash
-cargo run --bin gooney-tui -- run workloads/shift_imm_test.bin
-```
-
-```bash
-cargo run --bin gooney-tui -- run workloads/jump_branch_test.bin
-```
-
-```bash
-cargo run --bin gooney-tui -- run workloads/illegal.bin
-```
-
-### Available Workload Categories
-
-| Workload               | Purpose                                  |
-| ---------------------- | ---------------------------------------- |
-| `arith_32_test.bin`    | 32-bit arithmetic operations             |
-| `reg_arith_test.bin`   | Register-based arithmetic                |
-| `imm_logic_test.bin`   | Immediate logical operations             |
-| `shift_imm_test.bin`   | Immediate shift operations               |
-| `jump_branch_test.bin` | Branch and jump instructions             |
-| `control_test.bin`     | Control-flow execution                   |
-| `upper_test.bin`       | `LUI` and `AUIPC`                        |
-| `illegal.bin`          | Invalid/unsupported instruction handling |
-
-The workload approach provides an **end-to-end verification path** through the normal emulator execution flow.
-
----
-
-## 🧪 Testing & Verification
-
-Gooney uses two complementary testing approaches:
-
-1. **Binary workloads** for instruction and execution-flow verification.
-2. **Rust unit tests** for isolated implementation-level verification, particularly memory operations.
-
-### Workload-Based Testing
-
-Most instruction functionality is tested by executing binary workloads through the Gooney TUI:
-
-```bash
-cargo run --bin gooney-tui -- run workloads/imm_logic_test.bin
-```
-
-This exercises the emulator through its normal execution path rather than calling individual instruction handlers directly.
-
-The workload approach is useful for verifying:
-
-* Instruction decoding
-* Instruction execution
-* Register updates
-* Control-flow behavior
-* Program execution
-* Invalid instruction handling
-
-### Memory Unit Testing
-
-Memory operations are tested separately using isolated Rust unit tests in:
-
-```text
-crates/gooney-core/src/decoder/memory_instr.rs
-```
-
-Run the core test suite with:
+Install Rust and Cargo. The core can be tested independently:
 
 ```bash
 cargo test -p gooney-core
 ```
 
-Or run the complete workspace test suite:
+The TUI software test command runs the same core test suite:
 
 ```bash
-cargo test
+cargo run -p gooney-tui -- test
 ```
 
-These tests specifically verify memory instructions such as:
+Run a checked-in workload through the software model:
 
-```text
-LB   LH   LW   LD
-LBU  LHU  LWU
-SB   SH   SW   SD
+```bash
+cargo run -p gooney-tui -- run workloads/imm_logic_test.bin
 ```
 
-The memory tests use a controlled CPU and memory state and directly exercise the decoder and execution pipeline.
+The workload runner reports final state; the assertions live in the core tests. The TUI crate links a Verilator shared-model bridge at build time. By default, Cargo looks for static archives in `~/gooneymart_xzxt_hdl/sim/obj_dir`. Build them in the HDL project with `make sim_bridge`, or set `GOONEY_HDL_OBJ_DIR` to the directory containing the bridge archives. A Rust `cargo check` may succeed without those archives because it does not perform the final native link; an executable build needs them.
 
-They verify:
+## HDL co-simulation
 
-* Instruction encoding and decoding
-* I-type and S-type immediate extraction
-* Effective address calculation
-* Memory read/write width
-* Register updates
-* Sign extension
-* Zero extension
+`gooney-tui cosim` runs one raw instruction image on the Verilated HDL model and compares its retirement records with Gooney's software execution model:
 
-For example, `LB` must sign-extend a byte value such as `0xFF`, while `LBU` must zero-extend it.
-
-This provides more precise coverage of memory semantics than relying exclusively on external binary workloads.
-
-For a more detailed explanation of the testing methodology, see:
-
-```text
-docs/testing.md
+```bash
+cargo run -p gooney-tui -- cosim \
+  --binary tests/imm_logic_cosim.bin \
+  --steps 1000
 ```
 
----
+The example image is generated by the separate firmware workflow and is ignored by Git. Obtain or regenerate it before running. The current raw-image interface starts at `0x80000000`, uses little-endian 32-bit words, and ends through the co-simulation exit-store sentinel. `--steps` is the RTL clock-cycle budget; if the pipeline is progressing but the image is longer or slower, increase it. A timeout or run with no matching retirements is incomplete, not a pass.
 
-## 🧱 Architecture
+The current comparison covers retirement PC and instruction, register-write enable, destination, and writeback result, and waits for the WB exit-done indication. It does not yet check general memory effects, full architectural snapshots, exception causes, or saved cycle/retirement traces. The HDL must fetch and decode the preloaded raw instructions for the comparison to be meaningful. The reported prototype still has gaps in that contract, including a hardcoded micro-op ROM path, limited instruction-memory depth, and incomplete RV64I immediate-operation decode. Check [hdl/COSIM.md](hdl/COSIM.md) for current interface details and [hdl/checklist.md](hdl/checklist.md) for the pre-synthesis validation plan and command status. Do not treat software-only test or preflight results as HDL validation.
 
-Gooney is organized around a small number of core components.
+The TUI also provides a firmware/oracle preflight (it does not launch RTL):
 
-### `gooney-core`
-
-The core crate contains the emulator implementation:
-
-```text
-CPU State
-   │
-   ├── Registers
-   ├── Program Counter
-   │
-   ▼
-Instruction Decoder
-   │
-   ├── Arithmetic
-   ├── Control Flow
-   ├── Memory
-   └── System / Zicsr
-   │
-   ▼
-Memory
+```bash
+cargo run -p gooney-tui -- preflight --binary tests/imm_logic_cosim.bin
 ```
 
-The separation between CPU state, memory, and instruction decoding is intended to keep the emulator understandable and make individual instruction groups easier to develop and test.
+`gooney-fpga` owns environment checks and suite orchestration. Its implemented preflight checks HDL tools and bridge artifacts, can build the bridge, and can optionally run the software image preflight. Its regression command feeds images from a directory or CSV manifest through software preflight and the single-image co-simulation runner:
 
-### `gooney-tui`
+```bash
+cargo run -p gooney-fpga -- preflight \
+  --hdl-project ../gooneymart_xzxt_hdl \
+  --binary tests/imm_logic_cosim.bin
 
-The TUI crate provides the user-facing execution environment.
-
-It is responsible for:
-
-* Command-line handling
-* Workload execution
-* Interactive shell functionality
-* Terminal-based interaction
-
----
-
-# Gooney FPGA DV Utility (`gooney-fpga`)
-
-`gooney-fpga` is a standalone command-line verification utility designed for the **Gooney Emu** RISC-V co-simulation ecosystem. It bridges the gap between software-level reference models and hardware Design Verification (DV), providing automated routines to validate Veryl/SystemVerilog RTL before Vivado synthesis.
-
----
-
-## Key Features
-
-* **Automated Regression Suite:** Scans test directories for compliance and hazard binaries, executing back-to-back co-simulations with clear pass/fail reporting.
-* **Cycle-by-Cycle Trace Generation:** Dumps structured execution logs (PC, opcodes, register write-backs, data values) to CSV format for debugging or waveform diffing.
-* **Reset & Initialization Stress Testing:** Exercises asynchronous and synchronous reset assertions to verify boot vector positioning (`0x80000000`), pipeline register clearing, and zero-state integrity.
-* **CI/CD Ready:** Operates as an independent workspace binary, allowing automated regression checks without requiring an interactive TUI.
-
----
-
-## 🔬 Development Philosophy
-
-Gooney is intentionally designed to favor **clarity and inspectability** over hiding CPU behavior behind complex abstractions.
-
-The project is intended to be useful for:
-
-* Learning the RISC-V ISA
-* Understanding instruction encoding
-* Experimenting with CPU emulation
-* Studying instruction decoding
-* Developing custom RISC-V extensions
-* Building and testing experimental workloads
-* Exploring emulator architecture in Rust
-
-The codebase is structured so that individual instruction groups can be implemented, tested, and extended independently.
-
----
-
-## 🧩 Extensions
-
-The `extensions/` directory is reserved for experimental and custom RISC-V extension work.
-
-This allows experimental functionality to be developed without unnecessarily coupling it to the core RV64I implementation.
-
----
-
-## 📚 Documentation
-
-Additional project documentation is maintained under:
-
-```text
-docs/
+cargo run -p gooney-fpga -- regression \
+  --manifest tests/cosim/manifest.example.csv
 ```
 
-Current documentation includes:
+The manifest's image path must exist (the example image is external). Preflight checks readiness, not behavior. `gooney-fpga trace`, `reset-test`, and `crv` are currently placeholders that return not-implemented errors; `checklist` prints a short pointer to the detailed document. These commands do not produce validation evidence yet.
 
-* Architecture documentation
-* Testing and verification guides
-* Emulator specifications
-* Development notes
+## Other `gooney-tui` commands
 
----
+Use Cargo's help output for exact options:
 
-## 📜 License
-
-Gooney is open-source software licensed under the **Mozilla Public License 2.0 (MPL-2.0)**.
-
-See [`LICENSE`](LICENSE) for the complete license text.
----
-
-## 🤝 Contributing
-
-Gooney is developed primarily as a part-time personal project.
-
-The project currently follows a **fork-and-adapt development model**. Direct pull requests to the main repository are generally not accepted.
-
-Before making changes, please read:
-
-[`CONTRIBUTING.md`](CONTRIBUTING.md)
-
-You are welcome to fork the project and adapt it for your own experiments, research, education, or RISC-V development work.
-
----
-
-## 💼 Commercial Inquiries
-
-Gooney is developed by **Gooneymart™**.
-
-For corporate licensing, custom development, or support inquiries:
-
-```text
-gooneymart@gmail.com
+```bash
+cargo run -p gooney-tui -- --help
 ```
 
----
+Implemented workflows include `shell`, `run`, `disasm`, `lint`, `connect`, `reset`, `test`, `preflight`, and `cosim`. `analyze` currently scans for HDL files; it is not a behavioral RTL checker. `diff` and `fuzz` are declared commands but return not-implemented errors.
 
-<div align="center">
+## Learning and contribution guides
 
-**Gooney RISC-V Emulator**
+- [Architecture and ISA walkthrough](ARCHITECTURE.md)
+- [Core test notes](tests/README.md)
+- [Co-simulation contract and known limitations](hdl/COSIM.md)
+- [Pre-synthesis HDL validation checklist](hdl/checklist.md)
+- [Custom extension manual](extensions/MANUAL.md)
+- [Custom extension sample](extensions/sample/README.md)
 
-*Learn. Execute. Inspect. Extend.*
-
-</div>
-
+Gooney-emu is licensed under the [Mozilla Public License 2.0](LICENSE).

@@ -52,8 +52,8 @@ pub fn execute(hdl_path: &str) -> Result<(), String> {
     println!("📊 Scanned {} total files in workspace.", file_count);
     
     if found_filelists > 0 || found_sources {
-        println!("✅ HDL structure check passed: Filelist / source assets detected.");
-        println!("ℹ [Contract Check] Ready for opcode range and writeback pipeline verification.");
+        println!("✅ HDL source/filelist assets were found.");
+        println!("ℹ Structural scan only: no HDL elaboration, lint, or behavior was checked.");
     } else {
         println!("⚠ Warning: No HDL source files or filelists found in '{}'.", hdl_path);
     }

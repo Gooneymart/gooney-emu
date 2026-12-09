@@ -8,6 +8,10 @@ name = "gooneymart_emu"
 # "lib" allows Rust usage, "staticlib" compiles libgooneymart_emu.a for Verilator C-FFI
 crate-type = ["lib", "staticlib"]
 
+[[test]]
+name = "gooney_core_execution"
+path = "../../tests/gooney_core_execution.rs"
+
 [dependencies]
 libloading = "0.9"
 

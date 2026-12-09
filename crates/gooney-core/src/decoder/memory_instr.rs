@@ -1,6 +1,6 @@
+use super::ExecutionResult;
 use crate::cpu::CpuState;
 use crate::memory::Memory;
-use super::ExecutionResult;
 
 pub fn execute(
     opcode: u32,
@@ -47,67 +47,56 @@ pub fn execute(
             };
 
             match res {
-                Ok(()) => ExecutionResult::Ok,
+                Ok(()) => {
+                    cpu.pc = cpu.pc.wrapping_add(4);
+                    ExecutionResult::Ok
+                }
                 Err(e) => ExecutionResult::Trap(e.to_string()),
             }
         }
         0x03 => {
             // Load instructions (LB, LH, LW, LD, LBU, LHU, LWU)
             let val = match funct3 {
-                0x0 => {
-                    match memory.read_u8(addr) {
-                        Ok(v) => v as i8 as i64 as u64,
-                        Err(e) => return ExecutionResult::Trap(e.to_string()),
-                    }
-                }
-                0x1 => {
-                    match memory.read_u16(addr) {
-                        Ok(v) => v as i16 as i64 as u64,
-                        Err(e) => return ExecutionResult::Trap(e.to_string()),
-                    }
-                }
-                0x2 => {
-                    match memory.read_u32(addr) {
-                        Ok(v) => v as i32 as i64 as u64,
-                        Err(e) => return ExecutionResult::Trap(e.to_string()),
-                    }
-                }
-                0x3 => {
-                    match memory.read_u64(addr) {
-                        Ok(v) => v,
-                        Err(e) => return ExecutionResult::Trap(e.to_string()),
-                    }
-                }
-                0x4 => {
-                    match memory.read_u8(addr) {
-                        Ok(v) => v as u64,
-                        Err(e) => return ExecutionResult::Trap(e.to_string()),
-                    }
-                }
-                0x5 => {
-                    match memory.read_u16(addr) {
-                        Ok(v) => v as u64,
-                        Err(e) => return ExecutionResult::Trap(e.to_string()),
-                    }
-                }
-                0x6 => {
-                    match memory.read_u32(addr) {
-                        Ok(v) => v as u64,
-                        Err(e) => return ExecutionResult::Trap(e.to_string()),
-                    }
-                }
+                0x0 => match memory.read_u8(addr) {
+                    Ok(v) => v as i8 as i64 as u64,
+                    Err(e) => return ExecutionResult::Trap(e.to_string()),
+                },
+                0x1 => match memory.read_u16(addr) {
+                    Ok(v) => v as i16 as i64 as u64,
+                    Err(e) => return ExecutionResult::Trap(e.to_string()),
+                },
+                0x2 => match memory.read_u32(addr) {
+                    Ok(v) => v as i32 as i64 as u64,
+                    Err(e) => return ExecutionResult::Trap(e.to_string()),
+                },
+                0x3 => match memory.read_u64(addr) {
+                    Ok(v) => v,
+                    Err(e) => return ExecutionResult::Trap(e.to_string()),
+                },
+                0x4 => match memory.read_u8(addr) {
+                    Ok(v) => v as u64,
+                    Err(e) => return ExecutionResult::Trap(e.to_string()),
+                },
+                0x5 => match memory.read_u16(addr) {
+                    Ok(v) => v as u64,
+                    Err(e) => return ExecutionResult::Trap(e.to_string()),
+                },
+                0x6 => match memory.read_u32(addr) {
+                    Ok(v) => v as u64,
+                    Err(e) => return ExecutionResult::Trap(e.to_string()),
+                },
                 _ => return ExecutionResult::Trap(format!("Unknown load funct3: 0x{:X}", funct3)),
             };
 
             if rd != 0 {
                 cpu.write_reg(rd, val);
             }
+            cpu.pc = cpu.pc.wrapping_add(4);
             ExecutionResult::Ok
         }
         _ => ExecutionResult::Trap(format!("Unknown memory opcode: 0x{:X}", opcode)),
     }
 }
-
 
 #[cfg(test)]
 mod tests {

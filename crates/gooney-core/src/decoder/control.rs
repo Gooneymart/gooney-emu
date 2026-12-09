@@ -1,5 +1,6 @@
-use crate::cpu::CpuState;
+use super::sign_extend;
 use super::ExecutionResult;
+use crate::cpu::CpuState;
 
 pub fn execute(
     opcode: u32,
@@ -18,25 +19,37 @@ pub fn execute(
             let imm11 = (instruction >> 20) & 0x1;
             let imm19_12 = (instruction >> 12) & 0xFF;
 
-            let mut offset = (imm20 << 20) | (imm19_12 << 12) | (imm11 << 11) | (imm10_1 << 1);
-            if (offset & 0x100000) != 0 {
-                offset |= 0xFFE00000; // Sign-extend 21-bit
-            }
+            let encoded_offset = (imm20 << 20) | (imm19_12 << 12) | (imm11 << 11) | (imm10_1 << 1);
+            let offset = sign_extend(encoded_offset, 21);
 
-            let return_addr = cpu.pc + 4;
-            cpu.pc = (cpu.pc as i64).wrapping_add(offset as i64) as u64;
+            let target = cpu.pc.wrapping_add(offset as u64);
+            if target & 0x3 != 0 {
+                return ExecutionResult::Trap(format!(
+                    "Instruction-address-misaligned JAL target: 0x{target:016X}"
+                ));
+            }
+            let return_addr = cpu.pc.wrapping_add(4);
+            cpu.pc = target;
             cpu.write_reg(rd, return_addr);
             ExecutionResult::Ok
         }
 
         // JALR (Jump and Link Register) - Opcode 0x67
         0x67 => {
+            if funct3 != 0 {
+                return ExecutionResult::Trap(format!("Illegal JALR funct3: 0x{funct3:X}"));
+            }
             let imm = ((instruction as i32) >> 20) as i64;
             let base = cpu.read_reg(rs1);
-            let target = (base as i64).wrapping_add(imm) & !1;
+            let target = base.wrapping_add(imm as u64) & !1;
+            if target & 0x3 != 0 {
+                return ExecutionResult::Trap(format!(
+                    "Instruction-address-misaligned JALR target: 0x{target:016X}"
+                ));
+            }
 
-            let return_addr = cpu.pc + 4;
-            cpu.pc = target as u64;
+            let return_addr = cpu.pc.wrapping_add(4);
+            cpu.pc = target;
             cpu.write_reg(rd, return_addr);
             ExecutionResult::Ok
         }
@@ -51,25 +64,31 @@ pub fn execute(
             let imm4_1 = (instruction >> 8) & 0xF;
             let imm11 = (instruction >> 7) & 0x1;
 
-            let mut offset = (imm12 << 12) | (imm11 << 11) | (imm10_5 << 5) | (imm4_1 << 1);
-            if (offset & 0x1000) != 0 {
-                offset |= 0xFFFFE000; // Sign-extend 13-bit
-            }
+            let encoded_offset = (imm12 << 12) | (imm11 << 11) | (imm10_5 << 5) | (imm4_1 << 1);
+            let offset = sign_extend(encoded_offset, 13);
 
             let condition = match funct3 {
-                0x0 => r1 == r2,                       // BEQ
-                0x1 => r1 != r2,                       // BNE
-                0x4 => (r1 as i64) < (r2 as i64),      // BLT
-                0x5 => (r1 as i64) >= (r2 as i64),     // BGE
-                0x6 => r1 < r2,                        // BLTU
-                0x7 => r1 >= r2,                       // BGEU
-                _ => return ExecutionResult::Trap(format!("Unknown branch funct3: 0x{:X}", funct3)),
+                0x0 => r1 == r2,                   // BEQ
+                0x1 => r1 != r2,                   // BNE
+                0x4 => (r1 as i64) < (r2 as i64),  // BLT
+                0x5 => (r1 as i64) >= (r2 as i64), // BGE
+                0x6 => r1 < r2,                    // BLTU
+                0x7 => r1 >= r2,                   // BGEU
+                _ => {
+                    return ExecutionResult::Trap(format!("Unknown branch funct3: 0x{:X}", funct3))
+                }
             };
 
             if condition {
-                cpu.pc = (cpu.pc as i64).wrapping_add(offset as i64) as u64;
+                let target = cpu.pc.wrapping_add(offset as u64);
+                if target & 0x3 != 0 {
+                    return ExecutionResult::Trap(format!(
+                        "Instruction-address-misaligned branch target: 0x{target:016X}"
+                    ));
+                }
+                cpu.pc = target;
             } else {
-                cpu.pc += 4;
+                cpu.pc = cpu.pc.wrapping_add(4);
             }
             ExecutionResult::Ok
         }

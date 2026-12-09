@@ -1,6 +1,6 @@
 # Gooney Emu Custom Extensions
 
-Gooney Emu provides a dedicated interface for experimenting with **RISC-V custom instructions, coprocessors, accelerators, and experimental ISA extensions** without requiring modifications to the core emulator.
+Gooney Emu provides a software interface for learning and experimenting with **RISC-V custom opcode behavior** without modifying the core decoder for each experiment. An extension is a functional model executed by `gooney-core`; it is not an HDL implementation or a hardware-validation flow.
 
 Up to four custom extension slots are available:
 
@@ -38,10 +38,12 @@ The extension can then:
 * Access the program counter.
 * Perform arithmetic or logical operations.
 * Implement application-specific instructions.
-* Emulate custom coprocessors or accelerators.
+* Demonstrate the instruction-level behavior of a proposed coprocessor or accelerator.
 * Return an execution status to the emulator.
 
 The core emulator does not need to be modified for the instruction implementation itself.
+
+For a runnable, copyable example and exact connect/run commands, see [`extensions/sample/README.md`](extensions/sample/README.md). The dynamic hook is an experimental Rust function-pointer interface; it is not a stable third-party plugin ABI.
 
 ---
 
@@ -117,7 +119,7 @@ gooney-emu/
 
 The `extensions/sample/` directory contains a reference implementation demonstrating the expected extension structure.
 
-It is intended as a starting point for extension developers and is not necessarily connected to one of the four custom opcode slots.
+Copy `extensions/sample/gooney-example/` into a slot directory such as `extensions/custom-1/gooney-example/`. Generate the test image with the same slot name before running it; the opcode bits in the test image must match the slot connected in the emulator.
 
 ## 3.2 `custom-X/`
 

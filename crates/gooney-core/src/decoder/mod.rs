@@ -1,14 +1,13 @@
 pub mod arithmetic;
 pub mod control;
+pub mod custom;
 pub mod memory_instr;
 pub mod system;
-pub mod custom;
 
 use crate::cpu::CpuState;
 use crate::memory::Memory;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
-#[repr(C)]
 pub enum ExecutionResult {
     Ok,
     Halt,
@@ -23,8 +22,9 @@ impl Decoder {
         cpu: &mut CpuState,
         memory: &mut Memory,
     ) -> ExecutionResult {
-        // Check for explicit ecall/halt instruction (0x00000073)
-        if instruction == 0x00000073 {
+        // Bare-metal workload convention: ECALL terminates this functional
+        // runner. The system handler itself still classifies ECALL as a trap.
+        if instruction == 0x0000_0073 {
             return ExecutionResult::Halt;
         }
 
@@ -41,21 +41,23 @@ impl Decoder {
                 arithmetic::execute(opcode, instruction, rd, rs1, rs2, funct3, funct7, cpu)
             }
             // Control Flow & Branching
-            0x63 | 0x6F | 0x67 => {
-                control::execute(opcode, instruction, rd, rs1, rs2, funct3, cpu)
-            }
+            0x63 | 0x6F | 0x67 => control::execute(opcode, instruction, rd, rs1, rs2, funct3, cpu),
             0x03 | 0x23 => {
                 memory_instr::execute(opcode, instruction, rd, rs1, rs2, funct3, cpu, memory)
             }
             0x0F => system::execute(opcode, instruction, cpu),
             0x73 => system::execute(opcode, instruction, cpu),
-            
+
             // --- Custom Extension Funnel (CUSTOM-0 to CUSTOM-3) ---
-            0x0B | 0x2B | 0x5B | 0x7B => {
-                custom::execute_custom(opcode, instruction, cpu)
-            }
+            0x0B | 0x2B | 0x5B | 0x7B => custom::execute_custom(opcode, instruction, cpu),
 
             _ => ExecutionResult::Trap(format!("Unknown opcode: 0x{:X}", opcode)),
         }
     }
+}
+
+/// Sign-extend a `width`-bit instruction immediate to an XLEN-sized value.
+pub(crate) fn sign_extend(value: u32, width: u32) -> i64 {
+    debug_assert!((1..=32).contains(&width));
+    ((value << (32 - width)) as i32 >> (32 - width)) as i64
 }

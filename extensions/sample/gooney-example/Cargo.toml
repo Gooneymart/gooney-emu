@@ -9,3 +9,6 @@ crate-type = ["lib", "cdylib"]
 
 [dependencies]
 gooney-core = { path = "../../../crates/gooney-core" }
+
+# Keep this template independently buildable and copyable into any custom slot.
+[workspace]

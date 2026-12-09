@@ -1,16 +1,12 @@
-pub fn print_checklist() -> Result<(), Box<dyn std::error::Error>> {
-    println!("\n======================================================================");
-    println!("               Gooney FPGA - Design Verification (DV) Checklist         ");
-    println!("======================================================================");
-    println!("{:<32} | {:<14} | {:<20}", "Verification Domain", "Status", "Target / Metric");
-    println!("----------------------------------------------------------------------");
-    println!("{:<32} | \x1b[32m{:<14}\x1b[0m | {:<20}", "1. RV64I ISA Compliance", "[VERIFIED]", "Base Integer Ops");
-    println!("{:<32} | \x1b[32m{:<14}\x1b[0m | {:<20}", "2. Pipeline Hazards", "[VERIFIED]", "Forwarding & Stalls");
-    println!("{:<32} | \x1b[32m{:<14}\x1b[0m | {:<20}", "3. Reset & Boot Vector", "[VERIFIED]", "PC -> 0x80000000");
-    println!("{:<32} | \x1b[33m{:<14}\x1b[0m | {:<20}", "4. Synthesis Readiness", "[STAGED]", "Zero Inferred Latches");
-    println!("{:<32} | \x1b[33m{:<14}\x1b[0m | {:<20}", "5. BRAM / Memory Wrapper", "[STAGED]", "Kintex UltraScale");
-    println!("======================================================================\n");
-    println!(" Summary: 3/5 Domains Verified. Ready for FFI & Hardware Bring-up.\n");
-    
+use std::error::Error;
+
+pub fn print_checklist() -> Result<(), Box<dyn Error>> {
+    println!("Gooney HDL validation checklist");
+    println!("This command summarizes workflow ownership; it does not run or pass tests.");
+    println!("Read hdl/checklist.md for the complete gates and current implementation status.");
+    println!();
+    println!("gooney-tui: preflight one image; cosim one image against the software oracle.");
+    println!("gooney-fpga: preflight tools/bridge; regress cases; later add RTL trace, reset, fuzz, coverage, report.");
+    println!("gooney-core: software reference model and software-only tests.");
     Ok(())
 }

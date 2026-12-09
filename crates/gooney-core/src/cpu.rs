@@ -40,10 +40,14 @@ impl CpuState {
         for i in (0..32).step_by(4) {
             println!(
                 "x{:02}: 0x{:016X}  x{:02}: 0x{:016X}  x{:02}: 0x{:016X}  x{:02}: 0x{:016X}",
-                i, self.regs[i],
-                i+1, self.regs[i+1],
-                i+2, self.regs[i+2],
-                i+3, self.regs[i+3]
+                i,
+                self.regs[i],
+                i + 1,
+                self.regs[i + 1],
+                i + 2,
+                self.regs[i + 2],
+                i + 3,
+                self.regs[i + 3]
             );
         }
         println!("=================");
@@ -66,10 +70,9 @@ mod tests {
     fn test_sign_extension_helpers() {
         let raw_byte: u8 = 0x80;
         let sign_extended_64: u64 = (raw_byte as i8) as i64 as u64;
-        
+
         assert_eq!(
-            sign_extended_64, 
-            0xFFFFFFFFFFFFFF80,
+            sign_extended_64, 0xFFFFFFFFFFFFFF80,
             "Sign-extension for LB failed!"
         );
     }

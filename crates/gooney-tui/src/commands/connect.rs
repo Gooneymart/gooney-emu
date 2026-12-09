@@ -3,8 +3,8 @@ use std::path::Path;
 use std::process::Command;
 use crate::commands::lint;
 
-pub fn execute(slot: &str) {
-    println!("🔗 Initiating secure connection for slot [ {} ]...", slot);
+pub fn execute(slot: &str) -> Result<(), String> {
+    println!("🔗 Building and connecting extension for slot [ {} ]...", slot);
 
     // 1. Run Linter Pre-flight Check first
     lint::execute(slot);
@@ -16,8 +16,10 @@ pub fn execute(slot: &str) {
         "custom-2" => 2,
         "custom-3" => 3,
         _ => {
-            println!("❌ Error: Unknown slot '{}'. Valid slots: custom-0, custom-1, custom-2, custom-3", slot);
-            return;
+            return Err(format!(
+                "unknown slot '{}'; valid slots are custom-0, custom-1, custom-2, custom-3",
+                slot
+            ));
         }
     };
 
@@ -25,36 +27,31 @@ pub fn execute(slot: &str) {
     let slot_path = Path::new(&slot_dir);
 
     if !slot_path.exists() {
-        println!("❌ Error: Slot directory '{}' does not exist.", slot_dir);
-        return;
+        return Err(format!("slot directory '{}' does not exist", slot_dir));
     }
 
     // 3. Locate Nested Cargo Project
     let ext_path = match find_cargo_project(slot_path) {
         Some(p) => p,
         None => {
-            println!("❌ Error: No valid Cargo project found inside {}", slot_dir);
-            return;
+            return Err(format!("no nested Cargo project found inside {}", slot_dir));
         }
     };
 
     // 4. Compile Extension as Shared Library (Standalone)
-    if !compile_extension(&ext_path) {
-        return;
-    }
+    compile_extension(&ext_path)?;
 
     // 5. Package and Copy Artifact to Core Plugins
-    if !package_plugin(&ext_path, slot_num) {
-        return;
-    }
+    package_plugin(&ext_path, slot_num)?;
 
     // 6. Write Connection Marker
     let marker_path = slot_path.join(".connected");
     if let Err(e) = fs::write(&marker_path, "connected") {
-        println!("⚠️ Warning: Failed to write connection marker: {}", e);
+        return Err(format!("failed to write connection marker: {e}"));
     }
 
     println!("✨ Successfully connected slot [ {} ]! Compiled artifact packaged to core plugins.", slot);
+    Ok(())
 }
 
 fn find_cargo_project(slot_path: &Path) -> Option<std::path::PathBuf> {
@@ -69,7 +66,7 @@ fn find_cargo_project(slot_path: &Path) -> Option<std::path::PathBuf> {
     None
 }
 
-fn compile_extension(ext_path: &Path) -> bool {
+fn compile_extension(ext_path: &Path) -> Result<(), String> {
     println!("📦 Compiling extension package at {:?}...", ext_path);
     let status = Command::new("cargo")
     .args(["build", "--release"])
@@ -79,16 +76,14 @@ fn compile_extension(ext_path: &Path) -> bool {
     match status {
         Ok(s) if s.success() => {
             println!("✅ Extension build successful!");
-            true
+            Ok(())
         }
-        _ => {
-            println!("❌ Error: Failed to compile extension package.");
-            false
-        }
+        Ok(status) => Err(format!("extension build failed with status {status}")),
+        Err(e) => Err(format!("could not start cargo build: {e}")),
     }
 }
 
-fn package_plugin(ext_path: &Path, slot_num: usize) -> bool {
+fn package_plugin(ext_path: &Path, slot_num: usize) -> Result<(), String> {
     let mut release_dirs = vec![ext_path.join("target/release")];
     // Also check workspace root target/release if available
     if let Ok(manifest_dir) = std::env::var("CARGO_MANIFEST_DIR") {
@@ -119,8 +114,7 @@ fn package_plugin(ext_path: &Path, slot_num: usize) -> bool {
     let lib_src = match compiled_lib {
         Some(p) => p,
         None => {
-            println!("❌ Error: Could not locate compiled shared library artifact in target/release/");
-            return false;
+            return Err("could not locate a compiled extension shared library in target/release".into());
         }
     };
 
@@ -131,10 +125,9 @@ fn package_plugin(ext_path: &Path, slot_num: usize) -> bool {
 
  let dest = plugins_dir.join(format!("slot_{}.so", slot_num));
     if let Err(e) = fs::copy(&lib_src, &dest) {
-        println!("❌ Error copying plugin: {}", e);
-        return false;
+        return Err(format!("failed to copy extension plugin: {e}"));
     }
 
     println!("✅ Plugin packaged successfully to {:?}", dest);
-    true
+    Ok(())
 }

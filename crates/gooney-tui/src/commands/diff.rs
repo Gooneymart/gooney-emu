@@ -1,4 +1,3 @@
-pub fn execute(emu_trace: &str, rtl_trace: &str) {
-    println!("⚖️  Comparing traces: {} <-> {}", emu_trace, rtl_trace);
-    // Retirement log diffing logic will go here
+pub fn execute(_emu_trace: &str, _rtl_trace: &str) -> Result<(), String> {
+    Err("trace comparison is not implemented in gooney-tui; no comparison was performed".into())
 }

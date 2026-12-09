@@ -16,10 +16,15 @@ extensions/**/.connected
 hdl/*
 !hdl/ANALYZE.md
 !hdl/COSIM.md
+!hdl/checklist.md
 
 # Firmware Tests: Ignore source test binaries, but track the directory structure
 tests/*
 !tests/README.md
+!tests/gooney_core_execution.rs
+!tests/cosim/
+tests/cosim/*
+!tests/cosim/*.csv
 
 # Logs & Temporary Files
 *.log
