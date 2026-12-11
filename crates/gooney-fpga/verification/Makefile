@@ -3,7 +3,7 @@
 TOPLEVEL_LANG ?= verilog
 SIM ?= verilator
 
-VERILOG_SOURCES ?= /home/soulking/gooney-emu/hdl/core_top.sv
+VERILOG_SOURCES ?= $(HDL_SOURCES)
 TOPLEVEL ?= core_top
 MODULE ?= test_crv
 

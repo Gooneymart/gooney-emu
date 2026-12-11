@@ -10,7 +10,7 @@ pub fn run(
 ) -> Result<(), Box<dyn Error>> {
     let root = workspace_root()?;
     let hdl_project = resolve_path(&root, hdl_project_arg);
-    let obj_dir = env::var_os("GOONEY_HDL_OBJ_DIR")
+    let obj_dir = env::var_os("GOONEY_SIM_LIB_DIR")
         .map(PathBuf::from)
         .map(|path| {
             if path.is_absolute() {
@@ -27,7 +27,7 @@ pub fn run(
     println!("HDL project: {}", hdl_project.display());
     println!("Verilator object directory: {}", obj_dir.display());
 
-    for tool in ["cargo", "make", "veryl", "verilator"] {
+    for tool in ["cargo", "make", "verilator"] {
         match version(tool) {
             Ok(version) => println!("{tool}: {version}"),
             Err(error) => failures.push(error),
@@ -60,22 +60,21 @@ pub fn run(
         }
     }
 
-    for archive in ["libVgooneymart_xzxt_hdl_xzxt_tb_top.a", "libverilated.a"] {
-        let path = obj_dir.join(archive);
-        if path.is_file() {
-            println!("Native archive: {}", path.display());
-        } else {
-            failures.push(format!(
-                "required native archive missing: {} (build with `make sim_bridge` or set GOONEY_HDL_OBJ_DIR)",
-                path.display()
-            ));
-        }
+    let bridge = obj_dir.join("libgooney_sim.so");
+    if bridge.is_file() {
+        println!("Native simulator bridge: {}", bridge.display());
+    } else {
+        failures.push(format!(
+            "required simulator bridge missing: {} (build the adapter with `make sim_bridge` or set GOONEY_SIM_LIB_DIR)",
+            bridge.display()
+        ));
     }
 
     if failures.is_empty() {
         println!("\nBuilding gooney-tui verifies the bridge symbols link...");
         match Command::new("cargo")
             .args(["build", "-p", "gooney-tui"])
+            .env("GOONEY_SIM_LIB_DIR", &obj_dir)
             .current_dir(&root)
             .status()
         {
@@ -104,6 +103,7 @@ pub fn run(
                     "--binary",
                 ])
                 .arg(&binary_path)
+                .env("GOONEY_SIM_LIB_DIR", &obj_dir)
                 .current_dir(&root)
                 .status()
             {

@@ -18,7 +18,7 @@ gooney-emu/
 │   │       ├── cpu.rs        # Register file (x0-x31), 64-bit PC state
 │   │       ├── memory.rs     # Flat memory model / ELF loader
 │   │       ├── decoder.rs    # RV64I + custom-0 opcode dispatch
-│   │       ├── custom.rs     # Modular extension handlers (e.g., xzxt flags)
+│   │       ├── custom.rs     # Modular extension handlers (e.g., extension flags)
 │   │       ├── trace.rs      # Retirement trace logger
 │   │       └── ffi.rs        # #[no_mangle] extern "C" bindings for Verilator
 │   └── gooney-tui/           # Terminal UI frontend (ratatui + crossterm)

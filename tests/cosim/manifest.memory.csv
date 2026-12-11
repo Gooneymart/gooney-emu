@@ -1,0 +1,11 @@
+# Generate images first with: python3 tests/cosim/generate_images.py
+# Lane cases exercise byte/halfword/word offsets within an 8-byte memory word.
+image,isa,initial_state,exit,tags,steps
+load_store_hazards.bin,RV64I,zeroed,sentinel,widths-forwarding-load-use,1000
+doubleword_roundtrip.bin,RV64I,zeroed,sentinel,sd-ld-roundtrip,1000
+load_use.bin,RV64I,zeroed,sentinel,load-use-dependency,1000
+store_register_data.bin,RV64I,zeroed,sentinel,store-rs2-register-file,1000
+store_after_load.bin,RV64I,zeroed,sentinel,store-address-after-load,1000
+byte_lane.bin,RV64I,zeroed,sentinel,byte-lane-offset,1000
+half_lane.bin,RV64I,zeroed,sentinel,halfword-lane-offset,1000
+word_lane.bin,RV64I,zeroed,sentinel,word-lane-offset,1000

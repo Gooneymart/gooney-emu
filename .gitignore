@@ -18,6 +18,31 @@ hdl/*
 !hdl/COSIM.md
 !hdl/checklist.md
 
+# Local IP projects and external core checkouts; keep generated source outside
+# the tracked Gooney-emu tree.
+/local-ip/
+/local-ips/
+/external-ip/
+/hdl-project/
+/local-cores/
+/core-checkouts/
+
+# Generated HDL simulation and FPGA implementation artifacts
+**/obj_dir/
+*.vcd
+*.fst
+*.lxt
+*.vpd
+*.wlf
+*.wdb
+*.jou
+*.bit
+*.sof
+*.pof
+*.dcp
+*.sdf
+.Xil/
+
 # Firmware Tests: Ignore source test binaries, but track the directory structure
 tests/*
 !tests/README.md
@@ -25,6 +50,7 @@ tests/*
 !tests/cosim/
 tests/cosim/*
 !tests/cosim/*.csv
+!tests/cosim/*.py
 
 # Logs & Temporary Files
 *.log

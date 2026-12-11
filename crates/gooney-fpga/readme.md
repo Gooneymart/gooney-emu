@@ -8,15 +8,15 @@ cargo run -p gooney-fpga -- <command> [options]
 
 ## Preflight
 
-Check the Veryl/Verilator toolchain, HDL project, bridge archives, and that `gooney-tui` links against the bridge:
+Check the Verilator toolchain, HDL project, simulator adapter, and that `gooney-tui` links against the adapter:
 
 ```bash
 cargo run -p gooney-fpga -- preflight \
-  --hdl-project ../gooneymart_xzxt_hdl \
+  --hdl-project ../hdl-project \
   --binary tests/imm_logic_cosim.bin
 ```
 
-The default HDL project path is `../gooneymart_xzxt_hdl`. Use `--build-bridge` to run `make sim_bridge` before checking artifacts. `GOONEY_HDL_OBJ_DIR` can override the native archive directory. The optional image is checked with `gooney-tui preflight`; it is not run on RTL by this command.
+The default HDL project path is `../hdl-project`. Use `--build-bridge` to run `make sim_bridge` before checking artifacts. `GOONEY_SIM_LIB_DIR` can override the adapter library directory. The optional image is checked with `gooney-tui preflight`; it is not run on RTL by this command.
 
 ## Co-simulation regression
 

@@ -88,6 +88,10 @@ pub enum Commands {
         /// Maximum number of RTL clock cycles before the run is incomplete
         #[arg(short, long, default_value_t = 1000)]
         steps: usize,
+
+        /// Complete successfully after this many matching WB retirements instead of waiting for the exit sentinel
+        #[arg(long)]
+        retirements: Option<usize>,
     },
 
     /// HDL fuzzing is not implemented in gooney-tui; see the pre-synthesis checklist

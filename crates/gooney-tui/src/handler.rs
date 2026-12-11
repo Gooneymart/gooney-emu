@@ -33,8 +33,12 @@ pub fn handle_command(command: &Commands) {
                 std::process::exit(1);
             }
         }
-        Commands::Cosim { binary, steps } => {
-            if let Err(e) = crate::commands::cosim::execute(binary, *steps) {
+        Commands::Cosim {
+            binary,
+            steps,
+            retirements,
+        } => {
+            if let Err(e) = crate::commands::cosim::execute(binary, *steps, *retirements) {
                 eprintln!("{}", e);
                 std::process::exit(1);
             }

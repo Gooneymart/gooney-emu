@@ -46,7 +46,7 @@ enum Commands {
     /// Check HDL tools, native bridge artifacts, and optionally a firmware image
     Preflight {
         /// Path to the HDL project containing the sim_bridge Makefile target
-        #[arg(long, default_value = "../gooneymart_xzxt_hdl")]
+        #[arg(long, default_value = "../hdl-project")]
         hdl_project: String,
         /// Build sim_bridge before checking the native archives
         #[arg(long)]

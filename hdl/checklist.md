@@ -35,7 +35,7 @@ Before using co-simulation as an instruction validator, confirm the HDL:
 - [ ] Implements the tested RV64I semantics correctly, including signed `SLTI` and unsigned `SLTIU` comparisons.
 - [ ] Retires the test exit sentinel and asserts `wb_exit_done` at the specified retirement point.
 
-These are known blockers in the HDL team's reported status. Reconfirm them against the current HDL source before claiming the smoke test validates RV64I execution. See [COSIM.md](COSIM.md) for the current retirement and preload contract.
+The HDL team reports that preloaded-instruction priority, 64-word IMEM, reset-safe preload, WB metadata, the tested immediate operations, and retirement-aligned memory events are implemented. The original smoke image and expanded eight-case memory/hazard regression pass. The broader validation gate remains open for other RV64I encodings, branches/jumps, traps, reset/reload scenarios, randomized tests, and full architectural-state comparison. See [COSIM.md](COSIM.md) for the current test scope and results.
 
 ## 1. Software oracle baseline
 
@@ -89,7 +89,7 @@ Run the automated environment check after building or with `--build-bridge` to a
 
 ```bash
 cargo run -p gooney-fpga -- preflight \
-  --hdl-project ../gooneymart_xzxt_hdl \
+  --hdl-project ../hdl-project \
   --binary tests/imm_logic_cosim.bin \
   --build-bridge
 ```
@@ -106,17 +106,21 @@ cargo run -p gooney-tui -- cosim \
   --steps 1000
 ```
 
-`--steps` is an RTL clock-cycle limit, not an instruction count. The current harness compares valid WB records for PC, instruction, register-write enable, destination, and result, then requires the exit sentinel to retire.
+`--steps` is an RTL clock-cycle limit, not an instruction count. The current harness compares valid WB records for PC, instruction, register-write enable, destination, result, and retirement-aligned memory events, then requires the exit sentinel to retire.
 
 - [ ] The first three retirements match: `addi x1,x0,10` gives `x1=10`; `slti x2,x1,15` gives `x2=1`; `sltiu x3,x1,5` gives `x3=0`.
 - [ ] The harness reaches the WB exit sentinel and reports `PASS`.
 - [ ] Save the full command, firmware hash, cycle count, retirement count, and console output.
 
-Current comparison gaps: general loads/stores and memory side effects, full architectural-state snapshots, RTL trap causes, and persisted retirement/cycle traces are not compared. A timeout or zero-retirement run is incomplete, never a pass. See [COSIM.md](COSIM.md) for divergence output requirements.
+Current comparison gaps: full architectural-state snapshots, RTL trap causes, and persisted retirement/cycle traces are not compared. Directed memory images and the example regression manifest are documented in [tests/README.md](../tests/README.md); generate the images with `python3 tests/cosim/generate_images.py`. A timeout or zero-retirement run is incomplete, never a pass. See [COSIM.md](COSIM.md) for the current memory-path divergences and output requirements.
 
 ## 4. Build a directed architectural regression suite
 
 **Owner: `gooney-fpga regression`.** The basic runner is implemented for `.bin` directory scans and a simple CSV manifest. For each case, it runs TUI firmware preflight then RTL/software cosim; the HDL bridge must be built and linked. The initial-state field is case metadata; this runner does not verify the RTL register-file reset state.
+
+The directed memory manifest is [tests/cosim/manifest.memory.csv](../tests/cosim/manifest.memory.csv). It currently passes all eight directed cases. Keep extending it with tests for newly implemented instruction families and scenarios.
+
+The generated [AUIPC/OP forwarding image](../tests/cosim/generate_images.py) passes bounded cosimulation with `--retirements 8`; it covers `AUIPC`, selected RV64I OP/OP-IMM arithmetic, compares, shift, and dependent forwarding. Custom-0 decode is not yet oracle-validated because the current Gooney sample only models `GOONEY_ADD`; specify and implement the operation/flag contract before marking the custom-0 slice complete.
 
 - [ ] Populate the manifest with all firmware images, scenario tags, and appropriate cycle budgets.
 - [ ] Include every implemented instruction encoding and signed/unsigned boundary cases.
