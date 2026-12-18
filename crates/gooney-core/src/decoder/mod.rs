@@ -1,6 +1,7 @@
 pub mod arithmetic;
 pub mod control;
 pub mod custom;
+pub mod custom0;
 pub mod memory_instr;
 pub mod system;
 

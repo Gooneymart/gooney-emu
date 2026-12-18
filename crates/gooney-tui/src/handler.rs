@@ -6,7 +6,10 @@ pub fn handle_command(command: &Commands) {
         Commands::Shell => commands::shell::execute(),
         Commands::Run { path } => commands::run::execute(path),
         Commands::Lint { extension } => commands::lint::execute(extension),
-        Commands::Diff { emu_trace, rtl_trace } => {
+        Commands::Diff {
+            emu_trace,
+            rtl_trace,
+        } => {
             if let Err(e) = commands::diff::execute(emu_trace, rtl_trace) {
                 eprintln!("{e}");
                 std::process::exit(1);
@@ -37,9 +40,39 @@ pub fn handle_command(command: &Commands) {
             binary,
             steps,
             retirements,
+            fault_drain_cycles,
+            fault_flush_only,
+            fault_recovery_pc,
         } => {
-            if let Err(e) = crate::commands::cosim::execute(binary, *steps, *retirements) {
+            if let Err(e) = crate::commands::cosim::execute(
+                binary,
+                *steps,
+                *retirements,
+                *fault_drain_cycles,
+                *fault_flush_only,
+                *fault_recovery_pc,
+            ) {
                 eprintln!("{}", e);
+                std::process::exit(1);
+            }
+        }
+        Commands::CosimScenario { binary, schedule } => {
+            if let Err(e) = crate::commands::cosim_scenario::execute(binary, schedule) {
+                eprintln!("{e}");
+                std::process::exit(1);
+            }
+        }
+        Commands::CosimRandom {
+            seed,
+            count,
+            length,
+            fault_every,
+            steps,
+        } => {
+            if let Err(e) =
+                crate::commands::cosim_random::execute(*seed, *count, *length, *fault_every, *steps)
+            {
+                eprintln!("{e}");
                 std::process::exit(1);
             }
         }

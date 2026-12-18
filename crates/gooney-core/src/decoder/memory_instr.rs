@@ -161,4 +161,28 @@ mod tests {
         let _ = Decoder::decode_and_execute(lb_instr, &mut cpu, &mut memory);
         assert_eq!(cpu.read_reg(5), 0xFFFFFFFFFFFFFFFF);
     }
+
+    #[test]
+    fn test_halfword_access_crosses_64_bit_boundary_in_software_model() {
+        let mut cpu = CpuState::new();
+        let mut memory = Memory::new(1024 * 1024, 0x80000000);
+
+        cpu.write_reg(1, 0x80000000);
+        cpu.write_reg(2, 0xBEEF);
+
+        let sh_instr = 0x002093A3;
+        assert_eq!(
+            Decoder::decode_and_execute(sh_instr, &mut cpu, &mut memory),
+            ExecutionResult::Ok
+        );
+        assert_eq!(memory.read_u8(0x80000007).unwrap(), 0xEF);
+        assert_eq!(memory.read_u8(0x80000008).unwrap(), 0xBE);
+
+        let lhu_instr = 0x0070D183;
+        assert_eq!(
+            Decoder::decode_and_execute(lhu_instr, &mut cpu, &mut memory),
+            ExecutionResult::Ok
+        );
+        assert_eq!(cpu.read_reg(3), 0xBEEF);
+    }
 }

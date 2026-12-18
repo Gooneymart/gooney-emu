@@ -1,6 +1,6 @@
 # Using the `custom-*` extension folders
 
-The extension folders let you experiment with **software behavior for RISC-V custom opcodes** in `gooney-core`. They are for learning and emulator execution; they do not implement or validate HDL.
+The extension folders let you experiment with **software behavior for RISC-V custom opcodes** in `gooney-core`. They are for learning and emulator execution; they do not implement or validate HDL. The project custom-0 oracle runs by default; connecting a slot-0 plugin overrides it for interactive experiments.
 
 ## Slot mapping
 

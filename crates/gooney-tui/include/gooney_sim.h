@@ -16,6 +16,9 @@ extern "C" {
 /* Initialize/reset the model. config may be NULL when unused. */
 void gooney_sim_init(const char *config);
 void gooney_sim_destroy(void);
+/* Hold/release active-low reset and advance one clock cycle without changing inputs. */
+void gooney_sim_set_reset(int reset_asserted);
+void gooney_sim_tick(void);
 
 /* Load one 32-bit instruction without normal execution or PC advancement. */
 void gooney_sim_load_insn(uint32_t addr, uint32_t insn);
@@ -25,11 +28,13 @@ void gooney_sim_step(int branch_taken, uint32_t target_pc, int stall, int flush)
 
 /* Current fetch PC and valid WB retirement record. */
 uint32_t gooney_sim_get_pc(void);
+uint64_t gooney_sim_get_gpr(uint8_t reg_idx);
 uint32_t gooney_sim_get_wb_pc(void);
 uint32_t gooney_sim_get_wb_insn(void);
 uint64_t gooney_sim_get_wb_result(void);
 uint8_t gooney_sim_get_wb_rd(void);
 int gooney_sim_get_wb_commit(void);
+int gooney_sim_get_wb_illegal(void);
 int gooney_sim_get_wb_reg_write(void);
 
 /* Memory operation metadata for the WB instruction that is retiring. */

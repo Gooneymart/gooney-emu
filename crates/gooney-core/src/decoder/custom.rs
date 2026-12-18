@@ -15,6 +15,12 @@ pub fn execute_custom(opcode: u32, instruction: u32, cpu: &mut CpuState) -> Exec
         }
     };
 
+    // The built-in custom-0 contract is the default oracle. A connected slot-0
+    // educational plugin may still override it for interactive experiments.
+    if opcode == 0x0B && cpu.custom_handlers[slot_index].is_none() {
+        return super::custom0::execute(instruction, cpu);
+    }
+
     if let Some(handler) = cpu.custom_handlers[slot_index] {
         handler(instruction, cpu)
     } else {

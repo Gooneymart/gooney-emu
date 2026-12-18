@@ -16,7 +16,7 @@ pub fn execute(firmware_path: &str, instruction_budget: usize) -> Result<(), Box
     let word_count = firmware.len() / 4;
     let last_pc = (RESET_PC as u64) + ((word_count - 1) * 4) as u64;
 
-    let mut reference = VirtualMachine::new(REFERENCE_MEMORY_BYTES);
+    let mut reference = VirtualMachine::new_without_plugins(REFERENCE_MEMORY_BYTES);
     reference
         .load_program(&firmware)
         .map_err(|error| format!("reference model could not load image: {error}"))?;

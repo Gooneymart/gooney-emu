@@ -30,7 +30,7 @@ Start with these files:
 
 - [vm.rs](crates/gooney-core/src/vm.rs) — fetches and executes one instruction; runs until ECALL, a trap, or the instruction limit.
 - [decoder/mod.rs](crates/gooney-core/src/decoder/mod.rs) — dispatches on the seven-bit opcode and extracts common fields.
-- [cpu.rs](crates/gooney-core/src/cpu.rs) — holds the integer registers, PC, and extension handler slots.
+- [cpu.rs](crates/gooney-core/src/cpu.rs) — holds integer registers, PC, custom-0 status flags, and extension handler slots.
 - [memory.rs](crates/gooney-core/src/memory.rs) — provides little-endian reads and writes over the configured byte range.
 
 For most successful instructions, the handler updates the destination register and advances `pc` by four. Branches and jumps instead set `pc` to their computed target. A trap leaves the current instruction's PC in place so the caller can report where execution stopped.
@@ -63,15 +63,18 @@ The B and J immediate fields are intentionally split across the instruction word
 | Upper immediates (`LUI`, `AUIPC`) | [arithmetic/upper.rs](crates/gooney-core/src/decoder/arithmetic/upper.rs) | Building a signed upper immediate and adding it to the current PC |
 | Conditional branches, `JAL`, and `JALR` | [control.rs](crates/gooney-core/src/decoder/control.rs) | B/J immediate reconstruction, signed versus unsigned comparisons, link values, and aligned targets |
 | Loads and stores (`LB`–`LWU`, `SB`–`SD`) | [memory_instr.rs](crates/gooney-core/src/decoder/memory_instr.rs) | Effective-address calculation, access width, sign/zero extension, and PC updates |
+| Project custom-0 (`UPDFLAG`, `EVALCOND`, `SUBREG`) | [custom0.rs](crates/gooney-core/src/decoder/custom0.rs) | Width/sub-op decoding, x86-style status flags, condition evaluation, and lane extraction |
 | `FENCE`, `FENCE.I`, system instructions, and unsupported CSR operations | [system.rs](crates/gooney-core/src/decoder/system.rs) | Encoding checks and the boundary between implemented and unsupported system behavior |
 
 `Decoder::decode_and_execute` returns `ExecutionResult::Ok`, `Halt`, or `Trap`. Unsupported encodings are reported as traps rather than silently treated as no-ops.
 
 ## CPU state and memory model
 
-`CpuState` contains 32 integer registers (`x0`–`x31`) and `pc`. Register accesses through `read_reg` and `write_reg` preserve the architectural `x0 = 0` rule.
+`CpuState` contains 32 integer registers (`x0`–`x31`), `pc`, and the custom-0 status flags. Register accesses through `read_reg` and `write_reg` preserve the architectural `x0 = 0` rule. The flag bits use `CF/PF/AF/ZF/SF/OF` at positions `0/2/4/6/7/11`; custom-0 operations update or preserve them as specified by the contract.
 
 `Memory` is a contiguous byte array mapped from a configured base address. Multi-byte reads and writes use little-endian byte order. This execution environment permits misaligned data accesses by combining bytes; instruction fetch still requires 4-byte alignment because the `C` extension is not implemented. Accesses outside the allocated memory range fail.
+
+The current HDL datapath has a narrower integration contract: each load/store must fit inside one aligned 64-bit data beat, `(effective_address & 7) + width_bytes <= 8`. Gooney's software semantics are unchanged and continue to combine bytes across beat boundaries. At a mixed software/HDL execution boundary, accesses outside the HDL subset must be dispatched to the Gooney software/JIT fallback; the current `cosim` runner does not implement dynamic fallback.
 
 The VM maps program bytes at `0x80000000`. The default memory size depends on the caller: the TUI workload runner currently creates a 16 MiB memory region, while tests may choose smaller regions.
 
@@ -110,7 +113,7 @@ These details are useful when interpreting results:
 - CSR instructions are unsupported and trap. The old “minimal Zicsr” description does not reflect the current implementation.
 - `FENCE` is a no-op in this single-hart, sequential memory model. `FENCE.I` is also a no-op because instruction fetch reads the current memory contents directly and there is no instruction cache.
 - The core implements the RV64I integer instruction families listed above, but not `C`, `M`, `A`, floating-point, vector, or privileged extensions.
-- Custom opcode slots are experimental. A custom instruction without a connected handler traps; it is not part of standard RV64I.
+- Custom opcodes are outside standard RV64I. Custom-0 has a built-in project-defined oracle; a connected slot-0 plugin overrides it for interactive experiments. Other custom slots require a connected handler or trap.
 
 These constraints mean Gooney is best used to learn and validate the implemented functional subset. It is not a complete privileged-system emulator or a timing model.
 

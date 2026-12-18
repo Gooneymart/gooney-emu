@@ -1,0 +1,12 @@
+# Valid Gooney byte-memory operations that cross an aligned 64-bit beat.
+# No Gooney architectural trap: classify as HDL_UNSUPPORTED_CROSS_BEAT at integration.
+# Do not issue to the current HDL; route to the Gooney software/JIT fallback.
+image,isa,initial_state,exit,tags,steps
+mem_half_load_offset_7.bin,RV64I,zeroed,sentinel,unsupported-hdl-cross-beat-half-load-offset-7,1000
+mem_half_store_offset_7.bin,RV64I,zeroed,sentinel,unsupported-hdl-cross-beat-half-store-offset-7,1000
+mem_word_load_offset_5.bin,RV64I,zeroed,sentinel,unsupported-hdl-cross-beat-word-load-offset-5,1000
+mem_word_store_offset_5.bin,RV64I,zeroed,sentinel,unsupported-hdl-cross-beat-word-store-offset-5,1000
+mem_word_load_offset_6.bin,RV64I,zeroed,sentinel,unsupported-hdl-cross-beat-word-load-offset-6,1000
+mem_word_store_offset_6.bin,RV64I,zeroed,sentinel,unsupported-hdl-cross-beat-word-store-offset-6,1000
+mem_word_load_offset_7.bin,RV64I,zeroed,sentinel,unsupported-hdl-cross-beat-word-load-offset-7,1000
+mem_word_store_offset_7.bin,RV64I,zeroed,sentinel,unsupported-hdl-cross-beat-word-store-offset-7,1000

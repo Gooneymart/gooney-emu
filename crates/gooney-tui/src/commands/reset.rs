@@ -2,7 +2,9 @@ use std::fs;
 use std::path::Path;
 
 pub fn execute() {
-    println!("🔄 Resetting emulator core to vanilla state (disconnecting all custom extensions)...");
+    println!(
+        "🔄 Resetting emulator core to vanilla state (disconnecting all custom extensions)..."
+    );
 
     let ext_root = Path::new("extensions");
     if ext_root.exists() {

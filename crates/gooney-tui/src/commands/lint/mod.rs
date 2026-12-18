@@ -1,14 +1,16 @@
+pub mod isa;
 pub mod manifest;
 pub mod source;
-pub mod isa;
 pub mod workload;
 
-use std::path::{Path, PathBuf};
 use std::fs;
+use std::path::{Path, PathBuf};
 
 pub fn execute(extension: &str) {
     if extension == "all" || extension.is_empty() {
-        println!("🔍 Running Golden Model Linter on all extension slots (custom-0 to custom-3)...\n");
+        println!(
+            "🔍 Running Golden Model Linter on all extension slots (custom-0 to custom-3)...\n"
+        );
         for i in 0..4 {
             let slot_name = format!("custom-{}", i);
             lint_slot(&slot_name);
@@ -32,7 +34,10 @@ fn lint_slot(name: &str) {
     let project_path = match find_extension_dir(&slot_path) {
         Some(p) => {
             if p != slot_path {
-                println!("   📂 Found nested project directory: {:?}", p.file_name().unwrap_or_default());
+                println!(
+                    "   📂 Found nested project directory: {:?}",
+                    p.file_name().unwrap_or_default()
+                );
             }
             p
         }

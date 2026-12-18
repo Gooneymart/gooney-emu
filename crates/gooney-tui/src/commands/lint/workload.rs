@@ -19,8 +19,11 @@ pub fn check(ext_path: &Path) {
             if path.is_file() {
                 let file_name_cow = path.file_name().unwrap_or_default().to_string_lossy();
                 let file_name = file_name_cow.as_ref();
-                
-                if file_name.ends_with(".py") || file_name.ends_with(".S") || file_name.ends_with(".rs") {
+
+                if file_name.ends_with(".py")
+                    || file_name.ends_with(".S")
+                    || file_name.ends_with(".rs")
+                {
                     println!("      - Found source/script asset: '{}'", file_name);
                     if file_name == "gen_test.py" || file_name.ends_with(".S") {
                         has_source_generator = true;
@@ -50,20 +53,26 @@ fn inspect_binary(path: &Path, label: &str) {
         if size == 0 {
             println!("            ❌ Error: Binary is empty!");
         } else if size % 4 != 0 {
-            println!("            ⚠️ Warning: Size ({}) is not 4-byte aligned.", size);
+            println!(
+                "            ⚠️ Warning: Size ({}) is not 4-byte aligned.",
+                size
+            );
         } else {
             println!("            ✅ Alignment check passed.");
         }
 
         if let Ok(bytes) = fs::read(path) {
             if bytes.len() >= 4 {
-               let first_inst = u32::from_le_bytes([bytes[0], bytes[1], bytes[2], bytes[3]]);
-               let opcode = first_inst & 0x7F;
-               println!("            ℹ️ First instruction word: 0x{:08X} (Opcode: 0x{:02X})", first_inst, opcode);
-               
-               if opcode == 0x69 {
-                   println!("            ❌ FOUND IT: Opcode 0x69! The binary starts with ASCII 'i' (0x69) or corrupt data instead of a valid RISC-V instruction.");
-               }
+                let first_inst = u32::from_le_bytes([bytes[0], bytes[1], bytes[2], bytes[3]]);
+                let opcode = first_inst & 0x7F;
+                println!(
+                    "            ℹ️ First instruction word: 0x{:08X} (Opcode: 0x{:02X})",
+                    first_inst, opcode
+                );
+
+                if opcode == 0x69 {
+                    println!("            ❌ FOUND IT: Opcode 0x69! The binary starts with ASCII 'i' (0x69) or corrupt data instead of a valid RISC-V instruction.");
+                }
             }
         }
     }

@@ -14,9 +14,12 @@ pub fn run(vector_file: Option<String>) -> Result<(), Box<dyn Error>> {
         println!("📂 Loading custom test vectors from: {}", path);
     }
 
-    println!("📥 Processing {} baseline x86-semantics vectors...", test_vectors.len());
+    println!(
+        "📥 Processing {} baseline x86-semantics vectors...",
+        test_vectors.len()
+    );
 
-    // TODO: Initialize your FFI simulation wrapper / bridge here if exposed, 
+    // TODO: Initialize your FFI simulation wrapper / bridge here if exposed,
     // or execute your combinatorial evaluation loop against the model:
     for (desc, inst) in test_vectors {
         println!("\n--------------------------------------------------");
@@ -25,14 +28,16 @@ pub fn run(vector_file: Option<String>) -> Result<(), Box<dyn Error>> {
 
         let opcode = inst & 0x7F;
         let funct7 = (inst >> 25) & 0x7F;
-        let rs2    = (inst >> 20) & 0x1F;
-        let rs1    = (inst >> 15) & 0x1F;
+        let rs2 = (inst >> 20) & 0x1F;
+        let rs1 = (inst >> 15) & 0x1F;
         let _funct3 = (inst >> 12) & 0x7F;
-        let rd     = (inst >> 7) & 0x1F;
+        let rd = (inst >> 7) & 0x1F;
 
-        println!(" -> Extracted Fields: opcode=0x{:02X}, funct7=0x{:02X}, rs1={}, rs2={}, rd={}", 
-                 opcode, funct7, rs1, rs2, rd);
-                 
+        println!(
+            " -> Extracted Fields: opcode=0x{:02X}, funct7=0x{:02X}, rs1={}, rs2={}, rd={}",
+            opcode, funct7, rs1, rs2, rd
+        );
+
         // Example: Once your bridge functions are bound, you can invoke them here:
         // unsafe {
         //     // bridge::set_instruction(inst);

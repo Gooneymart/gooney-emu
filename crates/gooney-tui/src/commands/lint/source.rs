@@ -10,7 +10,10 @@ pub fn check(ext_path: &Path) {
 
     match fs::read_to_string(&lib_path) {
         Ok(content) => {
-            if content.contains("unimplemented!") || content.contains("todo!") || content.contains("Default") {
+            if content.contains("unimplemented!")
+                || content.contains("todo!")
+                || content.contains("Default")
+            {
                 println!("   ℹ️ [Source] Status: **Stub / Unimplemented** template.");
             } else {
                 println!("   ✨ [Source] Status: **Active Implementation** detected.");

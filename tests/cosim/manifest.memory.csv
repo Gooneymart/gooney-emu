@@ -1,5 +1,5 @@
 # Generate images first with: python3 tests/cosim/generate_images.py
-# Lane cases exercise byte/halfword/word offsets within an 8-byte memory word.
+# HDL-supported cases stay within one 64-bit beat; cross-beat cases are listed separately.
 image,isa,initial_state,exit,tags,steps
 load_store_hazards.bin,RV64I,zeroed,sentinel,widths-forwarding-load-use,1000
 doubleword_roundtrip.bin,RV64I,zeroed,sentinel,sd-ld-roundtrip,1000
@@ -9,3 +9,43 @@ store_after_load.bin,RV64I,zeroed,sentinel,store-address-after-load,1000
 byte_lane.bin,RV64I,zeroed,sentinel,byte-lane-offset,1000
 half_lane.bin,RV64I,zeroed,sentinel,halfword-lane-offset,1000
 word_lane.bin,RV64I,zeroed,sentinel,word-lane-offset,1000
+mem_byte_load_offset_0.bin,RV64I,zeroed,sentinel,byte-load-offset-0,1000
+mem_byte_store_offset_0.bin,RV64I,zeroed,sentinel,byte-store-offset-0,1000
+mem_byte_load_offset_1.bin,RV64I,zeroed,sentinel,byte-load-offset-1,1000
+mem_byte_store_offset_1.bin,RV64I,zeroed,sentinel,byte-store-offset-1,1000
+mem_byte_load_offset_2.bin,RV64I,zeroed,sentinel,byte-load-offset-2,1000
+mem_byte_store_offset_2.bin,RV64I,zeroed,sentinel,byte-store-offset-2,1000
+mem_byte_load_offset_3.bin,RV64I,zeroed,sentinel,byte-load-offset-3,1000
+mem_byte_store_offset_3.bin,RV64I,zeroed,sentinel,byte-store-offset-3,1000
+mem_byte_load_offset_4.bin,RV64I,zeroed,sentinel,byte-load-offset-4,1000
+mem_byte_store_offset_4.bin,RV64I,zeroed,sentinel,byte-store-offset-4,1000
+mem_byte_load_offset_5.bin,RV64I,zeroed,sentinel,byte-load-offset-5,1000
+mem_byte_store_offset_5.bin,RV64I,zeroed,sentinel,byte-store-offset-5,1000
+mem_byte_load_offset_6.bin,RV64I,zeroed,sentinel,byte-load-offset-6,1000
+mem_byte_store_offset_6.bin,RV64I,zeroed,sentinel,byte-store-offset-6,1000
+mem_byte_load_offset_7.bin,RV64I,zeroed,sentinel,byte-load-offset-7,1000
+mem_byte_store_offset_7.bin,RV64I,zeroed,sentinel,byte-store-offset-7,1000
+mem_half_load_offset_0.bin,RV64I,zeroed,sentinel,half-load-offset-0,1000
+mem_half_store_offset_0.bin,RV64I,zeroed,sentinel,half-store-offset-0,1000
+mem_half_load_offset_1.bin,RV64I,zeroed,sentinel,half-load-offset-1,1000
+mem_half_store_offset_1.bin,RV64I,zeroed,sentinel,half-store-offset-1,1000
+mem_half_load_offset_2.bin,RV64I,zeroed,sentinel,half-load-offset-2,1000
+mem_half_store_offset_2.bin,RV64I,zeroed,sentinel,half-store-offset-2,1000
+mem_half_load_offset_3.bin,RV64I,zeroed,sentinel,half-load-offset-3,1000
+mem_half_store_offset_3.bin,RV64I,zeroed,sentinel,half-store-offset-3,1000
+mem_half_load_offset_4.bin,RV64I,zeroed,sentinel,half-load-offset-4,1000
+mem_half_store_offset_4.bin,RV64I,zeroed,sentinel,half-store-offset-4,1000
+mem_half_load_offset_5.bin,RV64I,zeroed,sentinel,half-load-offset-5,1000
+mem_half_store_offset_5.bin,RV64I,zeroed,sentinel,half-store-offset-5,1000
+mem_half_load_offset_6.bin,RV64I,zeroed,sentinel,half-load-offset-6,1000
+mem_half_store_offset_6.bin,RV64I,zeroed,sentinel,half-store-offset-6,1000
+mem_word_load_offset_0.bin,RV64I,zeroed,sentinel,word-load-offset-0,1000
+mem_word_store_offset_0.bin,RV64I,zeroed,sentinel,word-store-offset-0,1000
+mem_word_load_offset_1.bin,RV64I,zeroed,sentinel,word-load-offset-1,1000
+mem_word_store_offset_1.bin,RV64I,zeroed,sentinel,word-store-offset-1,1000
+mem_word_load_offset_2.bin,RV64I,zeroed,sentinel,word-load-offset-2,1000
+mem_word_store_offset_2.bin,RV64I,zeroed,sentinel,word-store-offset-2,1000
+mem_word_load_offset_3.bin,RV64I,zeroed,sentinel,word-load-offset-3,1000
+mem_word_store_offset_3.bin,RV64I,zeroed,sentinel,word-store-offset-3,1000
+mem_word_load_offset_4.bin,RV64I,zeroed,sentinel,word-load-offset-4,1000
+mem_word_store_offset_4.bin,RV64I,zeroed,sentinel,word-store-offset-4,1000

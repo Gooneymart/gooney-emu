@@ -11,11 +11,22 @@ pub struct VirtualMachine {
 
 impl VirtualMachine {
     pub fn new(mem_size: usize) -> Self {
+        Self::with_plugins(mem_size, true)
+    }
+
+    /// Create a reference VM without loading interactive extension plugins.
+    /// Co-simulation uses this so the architectural oracle is deterministic.
+    pub fn new_without_plugins(mem_size: usize) -> Self {
+        Self::with_plugins(mem_size, false)
+    }
+
+    fn with_plugins(mem_size: usize, load_plugins: bool) -> Self {
         let mut cpu = CpuState::new();
         let mut library_handles = Vec::new();
 
         // Automatically scan plugin slots (0 to 3) for connected extensions and compiled artifacts
-        for slot in 0..4 {
+        let slots = if load_plugins { 0..4 } else { 0..0 };
+        for slot in slots {
             let marker_path = format!("extensions/custom-{}/.connected", slot);
             if Path::new(&marker_path).exists() {
                 let lib_path = format!("crates/gooney-core/plugins/slot_{}.so", slot);

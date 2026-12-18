@@ -23,7 +23,10 @@ pub enum Commands {
 
     /// Pre-flight check and compile a custom extension folder (e.g., custom-0)
     Lint {
-        #[arg(help = "Target extension name (e.g., custom-0, custom-1)", default_value = "all")]
+        #[arg(
+            help = "Target extension name (e.g., custom-0, custom-1)",
+            default_value = "all"
+        )]
         extension: String,
     },
 
@@ -92,11 +95,75 @@ pub enum Commands {
         /// Complete successfully after this many matching WB retirements instead of waiting for the exit sentinel
         #[arg(long)]
         retirements: Option<usize>,
+
+        /// After a matched illegal event, clock this many no-flush cycles and verify younger work stays suppressed
+        #[arg(
+            long,
+            default_value_t = 0,
+            conflicts_with_all = ["fault_recovery_pc", "fault_flush_only"]
+        )]
+        fault_drain_cycles: usize,
+
+        /// After a matched illegal event, assert flush for one cycle without redirect and check PC advances normally
+        #[arg(long, default_value_t = false, conflicts_with = "fault_recovery_pc")]
+        fault_flush_only: bool,
+
+        /// After a matched illegal event, flush and redirect to this address, then resume lockstep there (decimal or 0x-prefixed)
+        #[arg(long, value_parser = parse_u32, conflicts_with = "fault_flush_only")]
+        fault_recovery_pc: Option<u32>,
+    },
+
+    /// Run cycle-driven control-flow and reset/reload checks against the HDL bridge
+    CosimScenario {
+        /// Raw little-endian 32-bit image containing arithmetic, memory, and custom-0 instructions
+        #[arg(short, long)]
+        binary: String,
+
+        /// CSV cycle schedule: cycle,branch_taken,target_pc,stall,flush,expect_load_use
+        #[arg(long)]
+        schedule: String,
+    },
+
+    /// Run deterministic seeded random images through Gooney/RTL lockstep and write summary.json
+    CosimRandom {
+        /// First deterministic seed in the batch
+        #[arg(long, default_value_t = 1)]
+        seed: u64,
+
+        /// Number of sequential seeds to run
+        #[arg(long, default_value_t = 50)]
+        count: usize,
+
+        /// Instructions per generated image (60..=64, limited by bridge IMEM)
+        #[arg(long = "len", default_value_t = 64)]
+        length: usize,
+
+        /// Inject one malformed CUSTOM_0 operation every N seeds; 0 disables fault injection
+        #[arg(long, default_value_t = 0)]
+        fault_every: usize,
+
+        /// Maximum RTL cycles per seed
+        #[arg(long, default_value_t = 2_000)]
+        steps: usize,
     },
 
     /// HDL fuzzing is not implemented in gooney-tui; see the pre-synthesis checklist
     Fuzz {
-        #[arg(short, long, default_value_t = 1000, help = "Number of random instruction cycles")]
+        #[arg(
+            short,
+            long,
+            default_value_t = 1000,
+            help = "Number of random instruction cycles"
+        )]
         count: usize,
     },
+}
+
+fn parse_u32(value: &str) -> Result<u32, String> {
+    let (digits, radix) = value
+        .strip_prefix("0x")
+        .or_else(|| value.strip_prefix("0X"))
+        .map_or((value, 10), |digits| (digits, 16));
+    u32::from_str_radix(digits, radix)
+        .map_err(|error| format!("invalid address {value:?}: {error}"))
 }

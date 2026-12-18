@@ -34,7 +34,9 @@ pub fn execute() {
             "help" => {
                 println!("Available commands:");
                 println!("  regs             - Print all CPU general-purpose registers and PC");
-                println!("  exec <hex>       - Execute a 32-bit hex instruction (e.g., exec 0x00000073)");
+                println!(
+                    "  exec <hex>       - Execute a 32-bit hex instruction (e.g., exec 0x00000073)"
+                );
                 println!("  reset            - Reset CPU state (PC and registers)");
                 println!("  exit / quit      - Exit the interactive shell");
             }
@@ -61,13 +63,21 @@ pub fn execute() {
                 };
 
                 let opcode = instruction & 0x7F;
-                
+
                 let result = match opcode {
-                    0x0F | 0x73 => gooneymart_emu::decoder::system::execute(opcode, instruction, &mut cpu),
-                    _ => gooneymart_emu::decoder::ExecutionResult::Trap(format!("Unsupported opcode in shell: 0x{:X}", opcode)),
+                    0x0F | 0x73 => {
+                        gooneymart_emu::decoder::system::execute(opcode, instruction, &mut cpu)
+                    }
+                    _ => gooneymart_emu::decoder::ExecutionResult::Trap(format!(
+                        "Unsupported opcode in shell: 0x{:X}",
+                        opcode
+                    )),
                 };
 
-                println!("⚙️ Executed instruction: 0x{:08X} (opcode: 0x{:X})", instruction, opcode);
+                println!(
+                    "⚙️ Executed instruction: 0x{:08X} (opcode: 0x{:X})",
+                    instruction, opcode
+                );
                 match result {
                     gooneymart_emu::decoder::ExecutionResult::Ok => {
                         println!("✅ Success. Next PC: 0x{:0X}", cpu.pc);
@@ -93,10 +103,14 @@ fn print_registers(cpu: &CpuState) {
     for i in (0..32).step_by(4) {
         println!(
             "x{:<2}: 0x{:016X}  |  x{:<2}: 0x{:016X}  |  x{:<2}: 0x{:016X}  |  x{:<2}: 0x{:016X}",
-            i, cpu.read_reg(i),
-            i + 1, cpu.read_reg(i + 1),
-            i + 2, cpu.read_reg(i + 2),
-            i + 3, cpu.read_reg(i + 3)
+            i,
+            cpu.read_reg(i),
+            i + 1,
+            cpu.read_reg(i + 1),
+            i + 2,
+            cpu.read_reg(i + 2),
+            i + 3,
+            cpu.read_reg(i + 3)
         );
     }
     println!("--------------------------------------------------");

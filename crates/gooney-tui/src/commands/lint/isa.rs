@@ -1,7 +1,7 @@
 use std::fs;
 use std::path::Path;
 
-/// Ensures the extension adheres to RISC-V custom instruction guidelines 
+/// Ensures the extension adheres to RISC-V custom instruction guidelines
 /// and does not violate core golden model safety invariants.
 pub fn check_compliance(ext_path: &Path, slot_name: &str) {
     let lib_path = ext_path.join("src").join("lib.rs");
@@ -23,6 +23,9 @@ pub fn check_compliance(ext_path: &Path, slot_name: &str) {
             _ => "unknown",
         };
 
-        println!("   ℹ️ [ISA Compliance] Slot {} is bound to golden model opcode range [{}.", slot_name, expected_opcode);
+        println!(
+            "   ℹ️ [ISA Compliance] Slot {} is bound to golden model opcode range [{}.",
+            slot_name, expected_opcode
+        );
     }
 }

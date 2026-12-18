@@ -1,25 +1,22 @@
-# Root Rust target and build artifacts
+# Rust build artifacts, including extension and nested crate targets
 target/
 **/.DS_Store
  
 # Ignore any user project directories or build artifacts nested inside the custom extension slots
 extensions/custom-*/*/*
-extensions/custom-*/target/
 extensions/custom-*/Cargo.lock
 
-# Gooney-Emu Compiled Plugins & Extension Build Artifacts
+# Gooney-Emu compiled plugins and local extension state
 crates/gooney-core/plugins/*.so
-extensions/**/target/
 extensions/**/.connected
 
-# HDL Workspace: Ignore heavy build artifacts, keep documentation
+# Proprietary HDL implementation workspace: keep only reusable project docs
 hdl/*
 !hdl/ANALYZE.md
 !hdl/COSIM.md
 !hdl/checklist.md
 
-# Local IP projects and external core checkouts; keep generated source outside
-# the tracked Gooney-emu tree.
+# Local/proprietary IP projects and external core checkouts
 /local-ip/
 /local-ips/
 /external-ip/
@@ -27,7 +24,7 @@ hdl/*
 /local-cores/
 /core-checkouts/
 
-# Generated HDL simulation and FPGA implementation artifacts
+# Generated HDL simulation and FPGA implementation output
 **/obj_dir/
 *.vcd
 *.fst
@@ -43,7 +40,7 @@ hdl/*
 *.sdf
 .Xil/
 
-# Firmware Tests: Ignore source test binaries, but track the directory structure
+# Keep reusable co-simulation generators and manifests; ignore generated images
 tests/*
 !tests/README.md
 !tests/gooney_core_execution.rs
@@ -51,11 +48,15 @@ tests/*
 tests/cosim/*
 !tests/cosim/*.csv
 !tests/cosim/*.py
+# Local HDL probe generators are excluded; generic cosim helpers/manifests stay tracked.
+tests/cosim/*probe*.py
+tests/cosim/*custom0*.py
 
-# Logs & Temporary Files
+# Generated co-simulation evidence and temporary files
 *.log
 *.tmp
 *.dump
+cosim-artifacts/
 cargo_errors.log
 
 # Nix environment artifacts

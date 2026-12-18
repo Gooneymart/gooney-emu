@@ -1,10 +1,13 @@
+use crate::commands::lint;
 use std::fs;
 use std::path::Path;
 use std::process::Command;
-use crate::commands::lint;
 
 pub fn execute(slot: &str) -> Result<(), String> {
-    println!("🔗 Building and connecting extension for slot [ {} ]...", slot);
+    println!(
+        "🔗 Building and connecting extension for slot [ {} ]...",
+        slot
+    );
 
     // 1. Run Linter Pre-flight Check first
     lint::execute(slot);
@@ -50,7 +53,10 @@ pub fn execute(slot: &str) -> Result<(), String> {
         return Err(format!("failed to write connection marker: {e}"));
     }
 
-    println!("✨ Successfully connected slot [ {} ]! Compiled artifact packaged to core plugins.", slot);
+    println!(
+        "✨ Successfully connected slot [ {} ]! Compiled artifact packaged to core plugins.",
+        slot
+    );
     Ok(())
 }
 
@@ -69,9 +75,9 @@ fn find_cargo_project(slot_path: &Path) -> Option<std::path::PathBuf> {
 fn compile_extension(ext_path: &Path) -> Result<(), String> {
     println!("📦 Compiling extension package at {:?}...", ext_path);
     let status = Command::new("cargo")
-    .args(["build", "--release"])
-    .current_dir(ext_path)
-    .status();
+        .args(["build", "--release"])
+        .current_dir(ext_path)
+        .status();
 
     match status {
         Ok(s) if s.success() => {
@@ -100,10 +106,13 @@ fn package_plugin(ext_path: &Path, slot_num: usize) -> Result<(), String> {
                 let filename = entry.file_name();
                 let name_str = filename.to_string_lossy();
                 if (name_str.contains("gooney") || name_str.contains("example"))
-                    && (name_str.ends_with(".so") || name_str.ends_with(".dylib") || name_str.ends_with(".dll")) {
-                        compiled_lib = Some(entry.path());
-                        break;
-                    }
+                    && (name_str.ends_with(".so")
+                        || name_str.ends_with(".dylib")
+                        || name_str.ends_with(".dll"))
+                {
+                    compiled_lib = Some(entry.path());
+                    break;
+                }
             }
         }
         if compiled_lib.is_some() {
@@ -114,7 +123,9 @@ fn package_plugin(ext_path: &Path, slot_num: usize) -> Result<(), String> {
     let lib_src = match compiled_lib {
         Some(p) => p,
         None => {
-            return Err("could not locate a compiled extension shared library in target/release".into());
+            return Err(
+                "could not locate a compiled extension shared library in target/release".into(),
+            );
         }
     };
 
@@ -123,7 +134,7 @@ fn package_plugin(ext_path: &Path, slot_num: usize) -> Result<(), String> {
         let _ = fs::create_dir_all(plugins_dir);
     }
 
- let dest = plugins_dir.join(format!("slot_{}.so", slot_num));
+    let dest = plugins_dir.join(format!("slot_{}.so", slot_num));
     if let Err(e) = fs::copy(&lib_src, &dest) {
         return Err(format!("failed to copy extension plugin: {e}"));
     }
